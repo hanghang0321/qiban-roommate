@@ -101,3 +101,27 @@ body.has-jobs .section-intro h3,body.has-jobs .section-intro>p{display:none}
   .composer-area{padding:12px 14px 8px}
   .job-actions{gap:8px}
 }
+
+/* ---------- roommate framing (0.7.4) ----------
+   The canvas now covers the whole scene so nothing clips the model; the
+   model itself is fitted by character.js into #character-stage, above the
+   footer, from crown to shoes. The name pill sits at the side so it never
+   covers the feet. */
+.room-scene{--stage-l:30%;--stage-r:4%;--stage-t:8%;--stage-b:0px}
+#character-wrap,body.immersive #character-wrap,.immersive #character-wrap,.agent-expanded.show-agent #character-wrap{position:absolute;inset:0!important;left:0!important;top:0!important;width:100%!important;height:100%!important;transform:none!important}
+#character-stage{position:absolute;left:var(--stage-l);right:var(--stage-r);top:var(--stage-t);bottom:var(--stage-b);pointer-events:none;z-index:-1}
+#character-still,#character-wrap[data-avatar="chan"] #character-still{inset:auto;left:var(--stage-l);right:var(--stage-r);top:var(--stage-t);bottom:calc(var(--footer-offset,94px) + 6px);width:auto;height:auto;max-width:none}
+#character{cursor:default}
+.character-label{left:22px!important;right:auto;bottom:calc(var(--footer-offset,94px) + 16px)!important;transform:none!important;padding:8px 14px 8px 12px;gap:8px;border-radius:20px;background:#fffdf3e6;box-shadow:0 6px 20px #2e3d2614}
+.character-label .character-state{font-size:11px;color:#6f7d61}
+body[data-scene="night"] .character-label{background:#1f2a2ccc;color:#f3ecd9;border-color:#ffffff26}
+body[data-scene="night"] .character-label .character-state{color:#cfd8c4}
+.current-voice{bottom:var(--footer-offset,94px)!important}
+body.immersive .room-scene{--stage-l:10%;--stage-r:10%;--stage-t:6%}
+@media(max-width:1250px){.room-scene{--stage-l:6%;--stage-r:6%;--stage-t:33%}}
+@media(min-width:801px) and (max-width:1250px){.agent-expanded.show-agent .room-scene{--stage-t:30%}}
+@media(max-width:800px){.room-scene{--stage-l:5%;--stage-r:5%;--stage-t:28%}}
+.avatar-import{margin-top:8px;padding:9px 11px;border-radius:10px;background:#eef3ea;font-size:12px;color:#3e5636;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.avatar-import ol{margin:0;padding-left:18px;width:100%;line-height:1.7}
+.avatar-import small{flex:1 1 160px;line-height:1.6}
+.avatar-import .outline-button{height:28px;padding:0 12px;font-size:12px}
