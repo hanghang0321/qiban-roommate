@@ -39,7 +39,7 @@ if(locked)app.whenReady().then(async()=>{
   const icon=path.join(root,'build','icon.png');
   win=new BrowserWindow({width:1450,height:990,minWidth:980,minHeight:720,show:false,title:'栖伴 · AI室友',backgroundColor:'#f4f4ec',icon,webPreferences:{preload:path.join(root,'desktop','preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:false}});
   Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'栖伴',submenu:[{label:'声音与设备设置',click:()=>{show();send('audio-settings');}},{label:'打开数据文件夹',click:()=>shell.openPath(dataRoot)},{type:'separator'},{label:'退出',click:quit}]},{label:'视图',submenu:[{role:'reload'},{role:'resetZoom'},{role:'zoomIn'},{role:'zoomOut'},{role:'togglefullscreen'},...(testMode?[{role:'toggleDevTools'}]:[])]}]));
-  await win.loadFile(path.join(root,'desktop','loading.html'));win.show();
+  await win.loadFile(path.join(root,'desktop','loading.html'));if(testMode&&process.env.QIBAN_TEST_OFFSCREEN)win.setPosition(-4000,0);win.show();
   backend=await import('../server.mjs');runtime=await backend.ready;origin=`http://127.0.0.1:${runtime.port}`;applyDesktop(runtime.settings.desktop);
   const own=url=>{try{return new URL(url).origin===origin;}catch{return false;}};
   session.defaultSession.setPermissionRequestHandler((contents,permission,callback)=>callback(contents===win.webContents&&own(contents.getURL())&&['media','speaker-selection','display-capture','clipboard-sanitized-write'].includes(permission)));
