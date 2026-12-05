@@ -51,6 +51,10 @@ const workspace=process.env.QIBAN_WORKSPACE||path.join(root,'workspace');
 const desktopBridge=process.env.QIBAN_DSH_SETUP?new DesktopBridge(dataRoot,workspace):null;
 const harness = new Harness({store,legacyRoots,workspace,broadcast,desktopBridge});
 harness.entry=settings.agent.entry||findHarness();harness.timeoutMs=settings.agent.timeoutMinutes*60000;harness.maxConcurrent=settings.agent.maxConcurrent;harness.drain();
+// Tell the room when the DSH desktop app opens or closes, so the "连接 DSH"
+// prompt and the companion's Agent status stay accurate without a manual check.
+let agentStatus=harness.info().status;
+const agentWatch=desktopBridge?setInterval(()=>{const info=harness.info();if(info.status!==agentStatus){agentStatus=info.status;broadcast({type:'agent',harness:info});}},4000):null;agentWatch?.unref?.();
 const port = Number(process.env.QIBAN_PORT || 8790);
 const origins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.moc3': 'application/octet-stream' };
@@ -199,7 +203,10 @@ server.on('upgrade', (req, socket, head) => {
   if (!origins.has(req.headers.origin) || url.searchParams.get('token') !== token || !['/events','/live'].includes(url.pathname)) { socket.destroy(); return; }
   wsServer.handleUpgrade(req, socket, head, ws => {
     if (url.pathname === '/events') { clients.add(ws); ws.on('close', () => clients.delete(ws)); return; }
-    if (!key || (live && !live.closed)) { ws.send(JSON.stringify({ action: 'qiban.status', data: { status: 'error', text: !key ? '请先在设置中保存 MOSS Key' : '已有一个实时会话，请先结束它' } })); ws.close(); return; }
+    // A reconnect can arrive before the previous browser socket's close event
+    // was processed. Its owner is gone, so end it and resume its session.
+    if (live && !live.closed && live.browser.readyState !== WebSocket.OPEN) live.close();
+    if (!key || (live && !live.closed)) { ws.send(JSON.stringify({ action: 'qiban.status', data: { status: 'error', code: !key ? 'MOSS_KEY_MISSING' : 'LIVE_BUSY', text: !key ? '还没有 MOSS Key，语音没有开始。点房间顶部「设置语音」，粘贴 MOSS API Key 并验证。' : '已有一个语音通话在进行。请先在原窗口结束通话，再重新开始。' } })); ws.close(); return; }
     const resumeSessionId=url.searchParams.get('resume')==='1'?live?.sessionId:undefined;
     live = new LiveSession({ browser: ws, key, store, harness, broadcast, settings,resumeSessionId,onVoiceStatus:event=>{
       if(!event.id)return;voices.compatibility(event.id,event.ok,event.reason||'');broadcast({type:'voice-status',...event});
@@ -209,7 +216,7 @@ server.on('upgrade', (req, socket, head) => {
 });
 export const ready=new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',()=>{const actual=server.address().port;origins.clear();origins.add(`http://127.0.0.1:${actual}`);origins.add(`http://localhost:${actual}`);console.log(`栖伴已启动：http://127.0.0.1:${actual}`);resolve({port:actual,settings,dataRoot,workspace:harness.workspace});});});
 server.on('error', err => { console.error(err.code === 'EADDRINUSE' ? `端口 ${port} 已占用，请打开已有页面或设置 QIBAN_PORT` : err.message); process.exitCode = 1; });
-export function shutdown(){live?.close();harness.close();for(const c of clients)c.close();wsServer.close();server.close();}
+export function shutdown(){clearInterval(agentWatch);live?.close();harness.close();for(const c of clients)c.close();wsServer.close();server.close();}
 export function runningCount(){return harness.running.size+harness.pending.size;}
 export function importAvatar(type,file){return type==='core'?avatars.importCore(file):avatars.importChan(file);}
 process.on('SIGINT',()=>{shutdown();setTimeout(()=>process.exit(0),1500).unref();});process.on('SIGTERM',()=>{shutdown();setTimeout(()=>process.exit(0),1500).unref();});

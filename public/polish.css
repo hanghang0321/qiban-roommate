@@ -1,0 +1,103 @@
+/* 0.7.3 polish: the two main actions, distinct voice states, compact task
+   cards and a layout that fits a 980px window. Loaded after the room styles so
+   it only adjusts what is listed here; the room art and roommates stay as-is. */
+:root{--qb-green:#3f6a4f;--qb-green-deep:#2f523c;--qb-clay:#9a6248;--qb-amber:#b7832f;--qb-amber-soft:#f6ead2;--qb-muted:#7a866b;--qb-ring:#3f6a4f33}
+
+/* ---------- 「开始语音」: the room's primary action ---------- */
+.voice-button{height:48px;padding:0 22px 0 18px;font-size:14px;font-weight:600;letter-spacing:.5px;background:var(--qb-green);box-shadow:0 6px 18px #2f523c33,inset 0 1px 0 #ffffff26;transition:background .2s,box-shadow .2s,transform .1s;position:relative}
+.voice-button:hover{background:var(--qb-green-deep);box-shadow:0 8px 22px #2f523c40}
+.voice-button:focus-visible,.send:focus-visible,.job-primary:focus-visible{outline:3px solid #9ec2a6;outline-offset:2px}
+.voice-button svg{width:19px;height:19px}
+.voice-button.live{background:var(--qb-clay)}
+.voice-button.live:hover{background:#82503a}
+body[data-voice-state="listening"] .voice-button.live{box-shadow:0 0 0 0 var(--qb-ring);animation:qb-ring 1.8s ease-out infinite}
+body[data-voice-state="connecting"] .voice-button,body[data-voice-state="reconnecting"] .voice-button{background:#6f7d68}
+body[data-voice-state="reconnecting"] .voice-button{background:var(--qb-amber)}
+body[data-voice-state="connecting"] .voice-button svg,body[data-voice-state="reconnecting"] .voice-button svg{animation:qb-spin 1.1s linear infinite}
+body[data-moss-ready="false"][data-voice-state="idle"] .voice-button{background:#fffdf3;color:var(--qb-green-deep);box-shadow:0 0 0 1.5px var(--qb-green) inset,0 4px 12px #2f523c1f}
+body[data-moss-ready="false"][data-voice-state="idle"] .voice-button::after{content:'需先设置';position:absolute;top:-9px;right:-6px;padding:2px 7px;border-radius:9px;background:var(--qb-amber);color:#fff;font-size:10px;font-weight:600;letter-spacing:0}
+@keyframes qb-ring{0%{box-shadow:0 0 0 0 #3f6a4f55}100%{box-shadow:0 0 0 14px #3f6a4f00}}
+@keyframes qb-spin{to{transform:rotate(360deg)}}
+
+/* ---------- voice state chip next to the presence text ---------- */
+.voice-chip{flex-shrink:0;display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:11px;font-size:11px;font-weight:600;letter-spacing:.5px;background:#e9ede2;color:#5c6a55;border:1px solid #d9e0cf;white-space:nowrap}
+body[data-voice-state="listening"] .voice-chip{background:#dfeee1;color:#2f6a43;border-color:#b8d8bf}
+body[data-voice-state="speaking"] .voice-chip{background:#f4e3d9;color:#8a4f34;border-color:#e6c4b2}
+body[data-voice-state="muted"] .voice-chip{background:#ececec;color:#666;border-color:#d6d6d6}
+body[data-voice-state="connecting"] .voice-chip{background:#eef0ea;color:#5f6b59}
+body[data-voice-state="reconnecting"] .voice-chip{background:var(--qb-amber-soft);color:#8a5e17;border-color:#e8cf9f}
+body[data-moss-ready="false"][data-voice-state="idle"] .voice-chip{background:var(--qb-amber-soft);color:#8a5e17;border-color:#e8cf9f}
+body[data-voice-state="reconnecting"] .presence-dot{background:var(--qb-amber);box-shadow:0 0 0 5px #b7832f22}
+body[data-voice-state="speaking"] .presence-dot{background:var(--qb-clay);box-shadow:0 0 0 5px #9a624822}
+body[data-voice-state="muted"] .presence-dot{background:#9a9a9a;animation:none}
+.presence small{max-width:260px}
+
+/* ---------- room pills for missing setup ---------- */
+.setup-trigger{position:relative;padding-left:28px!important;background:var(--qb-amber-soft)!important;color:#7a5216!important;border:1px solid #e8cf9f!important;font-weight:600}
+.setup-trigger::before{content:'';position:absolute;left:13px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:var(--qb-amber)}
+.setup-trigger:hover{background:#f1dfbd!important}
+.setup-reason{margin:0 0 14px;padding:10px 12px;border-radius:10px;background:var(--qb-amber-soft);color:#6f4c14;font-size:13px;line-height:1.7}
+.setup-note{margin:8px 0 12px;padding:9px 12px;border-radius:10px;background:#eef3ea;color:#3e5636;font-size:12.5px;line-height:1.7}
+
+/* ---------- 「交给 DSH」: a labelled button, not an icon ---------- */
+#composer{padding:12px 12px 52px 12px}
+.send{left:auto;right:10px;bottom:10px;width:auto;height:34px;padding:0 14px 0 11px;display:inline-flex;align-items:center;gap:6px;border-radius:17px;background:var(--qb-green);color:#fffef0;font-size:13px;font-weight:600;letter-spacing:.5px;box-shadow:0 4px 12px #2f523c2e}
+.send:hover{background:var(--qb-green-deep)}
+.send:disabled{opacity:.6;cursor:progress}
+.send svg{width:15px;height:15px}
+.composer-note{line-height:1.6}
+
+/* ---------- task cards: status and next step first, details folded ---------- */
+body.has-jobs .section-intro h3,body.has-jobs .section-intro>p{display:none}
+.job{padding:14px 15px 12px;border-radius:14px;background:#fbfbf5;border-left:4px solid #cfd8c4}
+.job[data-status="running"],.job[data-status="cancelling"]{border-left-color:var(--qb-green)}
+.job[data-status="queued"]{border-left-color:#a9b79d}
+.job[data-status="completed"]{border-left-color:#7fa57f}
+.job[data-status="failed"],.job[data-status="interrupted"]{border-left-color:#c0704f;background:#fdf7f3}
+.job[data-status="cancelled"]{border-left-color:#b7b7aa}
+.job-top{display:flex;align-items:center;gap:8px;margin-bottom:8px;min-width:0}
+.job-top time{margin-left:auto;flex-shrink:0;font-size:11px;color:#98a28b}
+.job .job-project{margin:0;font-size:11px;line-height:1.5;color:#7f8d70;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.job-status{flex-shrink:0;display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 9px;border-radius:11px;font-size:11px!important;font-weight:600;letter-spacing:.3px;background:#eef1e8;color:#5d6b54}
+.job-status.running,.job-status.cancelling{background:#dfeee1;color:#2f6a43}
+.job-status.running::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;animation:pulse 1.3s infinite}
+.job-status.queued{background:#eef1e8;color:#5d6b54}
+.job-status.completed{background:#e3efe2;color:#356b3c}
+.job-status.failed,.job-status.interrupted{background:#f6e2d8;color:#8f4528}
+.job-status.cancelled{background:#efefea;color:#6d6d64}
+.job h4{margin:0 0 6px;font-size:14px;line-height:1.5;color:#334230;overflow-wrap:anywhere}
+.job-next{margin:0 0 8px;font-size:12.5px;line-height:1.65;color:#52604a;overflow-wrap:anywhere}
+.job[data-status="failed"] .job-next{color:#87472c}
+.job-preview{margin:0 0 9px;padding:8px 10px;border-radius:9px;background:#f0f4ea;font-size:12px;line-height:1.6;color:#4b5c43;overflow-wrap:anywhere}
+.job-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:2px 0 4px}
+.job-primary{height:32px;padding:0 14px;border-radius:16px;background:var(--qb-green);color:#fffef0;font-size:12.5px;font-weight:600;letter-spacing:.3px;box-shadow:0 3px 10px #2f523c26}
+.job-primary:hover{background:var(--qb-green-deep)}
+.job-stop{color:#8f4528!important}
+.job-actions .text-button{font-size:12px}
+.job-more{margin-top:6px;border-top:1px dashed #dfe4d6;padding-top:6px}
+.job-more summary{cursor:pointer;font-size:12px;color:#7a866b;padding:4px 0;list-style-position:inside}
+.job-more summary:hover{color:#3f5a3a}
+.job-more-body{padding:4px 0 2px}
+.job-more-body .job-detail{margin:2px 0 6px;font-size:12px;color:#5f6c57;line-height:1.6}
+.job-more-body .timeline{margin:6px 0}
+.job-more-body .job-result{max-height:240px;overflow:auto;white-space:pre-wrap;padding:9px 10px;border-radius:9px;background:#f4f6ef;font-size:12px}
+.job-actions.secondary{margin-top:8px}
+
+/* ---------- 980px-wide windows ---------- */
+@media(max-width:1250px){
+  .scene-caption{display:none}
+  .room-footer{column-gap:10px}
+  .presence{min-width:0}
+}
+@media(min-width:801px) and (max-width:1100px){
+  .topbar .top-status{display:none}
+  .wordmark small{display:none}
+  .room-heading h1{font-size:26px}
+  .room-footer{height:auto;min-height:106px;padding:10px 14px;justify-content:center}
+  .presence{width:100%;justify-content:center}
+  .presence small{display:block;max-width:300px}
+  .media-controls{gap:4px}
+  .voice-button{padding:0 18px 0 15px}
+  .composer-area{padding:12px 14px 8px}
+  .job-actions{gap:8px}
+}

@@ -29,9 +29,16 @@ export async function apply(ctx, {queue, workspace}) {
     if (real !== base && !real.startsWith(base + path.sep)) throw new Error('项目不在栖伴工作区中');
     return real;
   };
+  // Follow-up tasks for the same project continue the project's existing DSH
+  // session so DSH keeps the earlier conversation; a new one is created only
+  // when there is none left (first task, or the user archived it).
   async function open(request, title) {
     const directory = await contained(request.cwd);
     const group = await ctx.workspaceRegistry.create(directory, title);
+    const archived = new Set(ctx.workspaceRegistry.archivedSessionIds || []);
+    const visible = (group.sessionIds || []).filter(id => !archived.has(id));
+    const reuse = [request.sessionId, ...visible].find(id => typeof id === 'string' && visible.includes(id) && ctx.sessions.get(id));
+    if (reuse) return reuse;
     const {sessionId} = await ctx.sessionController.create({workspaceId:group.id});
     await ctx.sessionController.rename({sessionId,title}).catch(()=>{});
     return sessionId;
