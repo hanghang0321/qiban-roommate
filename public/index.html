@@ -19,7 +19,7 @@
   <div class="shell">
     <header class="topbar">
       <div class="wordmark">栖伴 <span>QIBAN</span><small>你的 AI 室友</small></div>
-      <div class="top-actions"><button type="button" class="appearance-button setup-trigger" id="setup-open" hidden>设置语音</button><button class="appearance-button" id="appearance-open"><span data-icon="sun"></span>布置房间</button><div class="top-status"><span class="local-dot"></span> 本地空间 <span class="sep">/</span><time id="clock"></time></div></div>
+      <div class="top-actions"><button type="button" class="appearance-button setup-trigger" id="setup-moss-open" hidden title="语音需要 MOSS API Key">设置语音</button><button type="button" class="appearance-button setup-trigger" id="setup-dsh-open" hidden title="任务需要连接 DSH 桌面端">连接 DSH</button><button class="appearance-button" id="appearance-open"><span data-icon="sun"></span>布置房间</button><div class="top-status"><span class="local-dot"></span> 本地空间 <span class="sep">/</span><time id="clock"></time></div></div>
     </header>
     <main>
       <section class="room" aria-label="虚拟室友房间">
@@ -57,7 +57,7 @@
           <button class="jump-latest" id="jump-latest" hidden>↓ 回到最新消息</button><div class="typing" id="typing" hidden><span></span><span></span><span></span><small>小栖正在想怎么说…</small></div>
           <div class="composer-area"><div class="task-routing" id="task-routing"><label for="task-project">交给哪个项目</label><select id="task-project"><option value="auto">自动识别项目</option><option value="new">＋ 独立新项目</option></select><p id="routing-hint">描述目标后，会显示将要使用的项目。</p><div id="routing-choices"></div></div><form id="composer"><textarea id="input" rows="2" maxlength="12000" placeholder="描述一件要交给 DSH 的任务…" aria-label="输入给 DSH 的任务"></textarea><button type="submit" class="send" id="send" aria-label="交给 DSH"><span data-icon="arrow"></span></button></form><p class="composer-note" id="composer-note">Enter 提交给 DSH · Shift + Enter 换行</p></div>
         </section>
-        <section id="tasks-panel" class="tab-panel" hidden><div class="section-intro"><span class="eyebrow">DEEPSEEK HARNESS</span><h3>你说想法，我来帮忙。</h3><p>任务归属于项目，后续可以接着原文件修改。<br>同一个项目会按顺序执行，并保留版本。</p><div class="agent-connection" id="agent-connection-card" hidden><strong>连接 DeepSeek Harness</strong><p id="agent-connection-detail"></p><div><button class="outline-button" id="agent-connect">打开 DSH 设置</button><button class="text-button" id="agent-recheck">重新检测</button></div></div><div class="dsh-badge"><span></span>DSH 工作台 <small>本机执行</small></div><button class="outline-button" id="new-task"><span data-icon="plus"></span>交给室友一件事</button></div><div class="agent-projects"><div class="agent-toolbar"><select id="project-filter" aria-label="筛选项目"><option value="">全部项目</option></select><button class="outline-button" id="project-settings">项目设置</button><button class="icon-button" id="workspace-toggle" title="展开工作台" aria-label="展开工作台" aria-pressed="false">↗</button></div><p id="project-summary"></p><div class="project-list" id="project-list"></div></div><div id="jobs" class="jobs"></div></section>
+        <section id="tasks-panel" class="tab-panel" hidden><div class="section-intro"><span class="eyebrow">DEEPSEEK HARNESS</span><h3>你说想法，我来帮忙。</h3><p>任务归属于项目，后续可以接着原文件修改。<br>同一个项目会按顺序执行，并保留版本。</p><div class="agent-connection" id="agent-connection-card" hidden><strong>连接 DeepSeek Harness</strong><p id="agent-connection-detail"></p><div><button class="outline-button" id="agent-connect">连接 DSH</button><button class="text-button" id="agent-recheck">重新检测</button></div></div><div class="dsh-badge"><span></span>DSH 工作台 <small>本机执行</small></div><button class="outline-button" id="new-task"><span data-icon="plus"></span>交给室友一件事</button></div><div class="agent-projects"><div class="agent-toolbar"><select id="project-filter" aria-label="筛选项目"><option value="">全部项目</option></select><button class="outline-button" id="project-settings">项目设置</button><button class="icon-button" id="workspace-toggle" title="展开工作台" aria-label="展开工作台" aria-pressed="false">↗</button></div><p id="project-summary"></p><div class="project-list" id="project-list"></div></div><div id="jobs" class="jobs"></div></section>
         <section id="memories-panel" class="tab-panel" hidden><div class="section-intro"><span class="eyebrow">THINGS TO REMEMBER</span><h3>关于你的小事。</h3><p>这里的记忆由你决定，随时可以删除。<br>保存的内容会用于后续聊天。</p></div><div style="padding:0 21px 18px"><label>检索之前的聊天<input id="history-query" maxlength="160" placeholder="输入关键词，留空查看近期记录"></label><button class="outline-button" id="history-search">检索聊天历史</button><div id="history-results" style="max-height:260px;overflow:auto;white-space:pre-wrap;font-size:12px;line-height:1.9;margin-top:12px"></div></div><form id="memory-form"><textarea id="memory-input" maxlength="600" rows="3" placeholder="例如：我喜欢被叫小王，最近在准备答辩。" aria-label="记忆内容"></textarea><button class="outline-button" type="submit"><span data-icon="plus"></span>记住这件事</button></form><div id="memories" class="memories"></div></section>
       </aside>
     </main>
@@ -71,6 +71,7 @@
   <div class="toast" id="toast" role="status" hidden></div>
   <dialog id="setup-dialog" aria-labelledby="setup-title">
     <header class="setup-header"><img src="/avatars/whale/icon.png" alt=""><div><p id="setup-step"></p><h2 id="setup-title"></h2></div></header>
+    <p id="setup-reason" class="setup-reason" hidden></p>
     <section id="setup-moss">
       <p>连接 MOSS 后，室友才能听见你并开口说话。</p>
       <ol><li>点下面的按钮，在浏览器注册或登录 MOSS。</li><li>点「创建 API Key」，复制完整密钥。官网只展示一次。</li><li>回到这里粘贴，点「验证并保存」。</li></ol>
@@ -84,6 +85,7 @@
     </section>
     <section id="setup-dsh" hidden>
       <p>DeepSeek Harness 负责执行复杂任务。语音转写也会出现在它的桌面会话中。</p>
+      <p class="setup-note"><strong>DeepSeek Key 只填在 DSH 里。</strong>栖伴不需要也不会保存它；栖伴里只填 MOSS Key。</p>
       <ol><li>点「打开 DSH 桌面端」。如果还没装，先去官网安装。</li><li>在 DSH 欢迎页登录 DeepSeek；也可点「使用 API Key」，把 DeepSeek 的密钥粘贴到 <strong>DSH 窗口</strong>，点「保存并继续」。已有工作区时可到「设置 → 模型」配置。</li><li>看到 DSH 工作区后，回到这里点「我已配置，连接」。</li></ol>
       <div class="setup-links">
         <button type="button" id="setup-open-dsh" class="outline-button">打开 DSH 桌面端</button>
