@@ -1,6 +1,6 @@
 {
   "name": "qiban-roommate",
-  "version": "0.7.3",
+  "version": "0.7.4",
   "private": true,
   "type": "module",
   "description": "栖伴 · MOSS Live 虚拟室友与本地 DeepSeek Harness",
