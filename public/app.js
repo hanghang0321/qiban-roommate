@@ -61,12 +61,13 @@ function renderSetup(){
   const dsh=state.harness.status!=='connected'&&!!window.qibanDesktop;
   $('setup-moss-open').hidden=!moss;$('setup-moss-open').onclick=()=>setup.open('moss',{from:'top'});
   $('setup-dsh-open').hidden=!dsh;$('setup-dsh-open').onclick=()=>setup.open('dsh',{from:'top'});
-  document.body.dataset.mossReady=String(!moss);document.body.dataset.dshReady=String(!dsh);
-  if(!voiceActive&&!wantVoice)idlePresence();
+  document.body.dataset.mossReady=String(!moss);$('connection-summary').textContent=connectionSummary();document.body.dataset.dshReady=String(!dsh);
+  if(!voiceActive&&!wantVoice){idlePresence();experience.setVoiceState('idle');}
 }
+function connectionSummary(){return (state.settings.hasKey?'语音已设置':'语音未设置')+' · '+(state.harness.status==='connected'?'DSH 已连接':state.harness.installed?'DSH 未连接':'未发现 DSH');}
 function idlePresence(){
   if(!state.settings.hasKey)return presence('语音还没设置','点「开始语音」，按提示粘贴 MOSS Key 就能说话。');
-  presence('在这里陪你',state.harness.status==='connected'||state.harness.installed&&!window.qibanDesktop?'开始语音陪伴，或把任务交给 DSH。':'语音可以直接用；要交任务，先点顶部「连接 DSH」。');
+  presence('在这里陪你',state.harness.status==='connected'||state.harness.installed&&!window.qibanDesktop?'点「开始语音」聊天，或在右侧把任务交给 DSH。':'语音可以直接用；要交任务，先点顶部「连接 DSH」。');
 }
 function message(item) {
   if (state.messages.some(m => m.id === item.id)) return;
@@ -112,7 +113,7 @@ function connectEvents() {
   events.onmessage = ({ data }) => {
     const e = JSON.parse(data);
     if(e.type==='voice-status')window.dispatchEvent(new CustomEvent('qiban:voice-status',{detail:e}));
-    if(e.type==='agent'){state.harness=e.harness;renderSetup();agentUI.render();$('connection-summary').textContent=state.harness.installed?'语音陪伴 · 已发现 Agent 入口':'语音陪伴 · Agent 未连接';}
+    if(e.type==='agent'){state.harness=e.harness;renderSetup();agentUI.render();$('connection-summary').textContent=connectionSummary();}
     if(e.type==='projects'){state.projects=e.projects;state.activeProjectId=e.activeProjectId;agentUI.render();}
     if (e.type === 'message') message(e.message);
     if (e.type === 'job') {
@@ -132,7 +133,7 @@ function connectEvents() {
       catch { connectEvents(); }
     }, 3000);
   };
-  events.onopen = () => $('connection-summary').textContent = state.harness.installed?'语音陪伴 · 已发现 Agent 入口':'语音陪伴 · Agent 未连接';
+  events.onopen = () => $('connection-summary').textContent = connectionSummary();
 }
 async function sendInput(event) {
   event?.preventDefault(); if(sendingInput)return;const text = $('input').value.trim(); if (!text) return;
@@ -178,7 +179,7 @@ async function endVoice(keepIntent = false) {
   character.mouth(0);
   $('voice').classList.remove('live'); $('voice').disabled = false;
   if (keepIntent) { $('voice-label').textContent = '取消重连'; $('character-state').textContent = '正在重新连接'; return; }
-  $('voice-label').textContent = '开始语音陪伴';
+  $('voice-label').textContent = '开始语音';
   $('character-state').textContent = '在这里陪你'; $('panel-state').textContent = '认识你，是从一句话开始的。';
   idlePresence();
 }
@@ -213,7 +214,7 @@ async function startVoice(reconnecting = false) {
           clearTimeout(timer);const resumed=reconnectAttempts>0;reconnectAttempts=0;voiceActive = true; voiceBusy = false; audio.enabled = true;
           if(micMutedWanted){audio.setInputMuted(true);$('mic-mute').classList.add('selected');$('mic-mute').setAttribute('aria-pressed','true');$('mic-mute').title='恢复麦克风';}
           experience.setVoiceState(audio.inputMuted?'muted':'listening');
-          $('voice').disabled = false; $('voice').classList.add('live'); $('voice-label').textContent = '结束陪伴';
+          $('voice').disabled = false; $('voice').classList.add('live'); $('voice-label').textContent = '结束通话';
           $('character-state').textContent = '听你说话'; $('panel-state').textContent = '实时语音已连接'; presence(audio.inputMuted?'麦克风已静音':'全双工 · 我在听', audio.inputMuted?'你仍能听到室友的声音，点麦克风恢复。':'边听边说，可以随时打断我。', true);
           toast(resumed?'已重新连上，接着刚才的话题聊。':d.text);
         } else if (d.status === 'closed') recoverVoice(d.text, !!d.reconnect||rotateSession);
@@ -245,7 +246,7 @@ async function stopMedia(source) {
   $('preview-label').textContent=mediaFeeds.size===2?'摄像头与屏幕已共享':mediaFeeds.has('screen')?'正在分享屏幕':'正在分享摄像头';
 }
 async function share(source) {
-  if(!voiceActive)return toast('先开始语音陪伴，再分享画面。');if(mediaFeeds.has(source))return stopMedia(source);
+  if(!voiceActive)return toast('先点「开始语音」，再分享画面。');if(mediaFeeds.has(source))return stopMedia(source);
   let stream;try{
     stream=source==='camera'?await navigator.mediaDevices.getUserMedia({video:{width:960},audio:false}):await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
     if(!voiceActive){stream.getTracks().forEach(t=>t.stop());return;}
@@ -266,7 +267,7 @@ try {
   else if (!state.harness.installed) toast('还没发现 DSH 桌面端。语音可以先用；要交任务，点顶部「连接 DSH」按提示安装并登录。');
 } catch (err) { toast('初始化失败：' + err.message); }
 
-$('mic-mute').onclick=()=>{if(!audio||!voiceActive)return toast('先开始语音陪伴');audio.setInputMuted(!audio.inputMuted);$('mic-mute').classList.toggle('selected',audio.inputMuted);experience.setVoiceState(audio.inputMuted?'muted':'listening');$('mic-mute').setAttribute('aria-pressed',audio.inputMuted);$('mic-mute').title=audio.inputMuted?'恢复麦克风':'麦克风静音';presence(audio.inputMuted?'麦克风已静音':'我在听',audio.inputMuted?'你仍能听到室友的声音':'你可以随时说话，也可以打断我。',true);};
-$('speaker-mute').onclick=()=>{if(!audio)return toast('先开始语音陪伴');audio.setOutputMuted(!audio.outputMuted);$('speaker-mute').classList.toggle('selected',audio.outputMuted);$('speaker-mute').setAttribute('aria-pressed',audio.outputMuted);$('speaker-mute').title=audio.outputMuted?'恢复扬声器':'扬声器静音';};
+$('mic-mute').onclick=()=>{if(!audio||!voiceActive)return toast('先点「开始语音」');audio.setInputMuted(!audio.inputMuted);$('mic-mute').classList.toggle('selected',audio.inputMuted);experience.setVoiceState(audio.inputMuted?'muted':'listening');$('mic-mute').setAttribute('aria-pressed',audio.inputMuted);$('mic-mute').title=audio.inputMuted?'恢复麦克风':'麦克风静音';presence(audio.inputMuted?'麦克风已静音':'我在听',audio.inputMuted?'你仍能听到室友的声音':'你可以随时说话，也可以打断我。',true);};
+$('speaker-mute').onclick=()=>{if(!audio)return toast('先点「开始语音」');audio.setOutputMuted(!audio.outputMuted);$('speaker-mute').classList.toggle('selected',audio.outputMuted);$('speaker-mute').setAttribute('aria-pressed',audio.outputMuted);$('speaker-mute').title=audio.outputMuted?'恢复扬声器':'扬声器静音';};
 
 $('history-search').onclick=async()=>{try{const result=await api('memory/search',{query:$('history-query').value});$('history-results').textContent=result.records.map(r=>(r.role==='user'?'你':'室友')+' · '+new Date(r.at).toLocaleString('zh-CN')+'\n'+r.text).join('\n\n')||'没有找到匹配记录，可换一个原词检索。';}catch(e){toast(e.message);}};
