@@ -5,15 +5,103 @@ const loadScript=src=>new Promise((resolve,reject)=>{
   document.head.append(script);
 });
 
+// How each roommate shows a mood. Only expressions and motions the model
+// ships with (or the player imported for DeepSeek-chan) are named here; any
+// name the model lacks is skipped. `face` nudges standard Cubism parameters on
+// top, so every roommate reacts even without a matching expression file.
+const profiles={
+  whale:{idle:'idle',moods:{
+    listening:{face:{smile:.25,brow:.15}},
+    speaking:{face:{smile:.35}},
+    thinking:{expression:'呆呆眼',face:{brow:-.2}},
+    happy:{expression:['开心兴奋','星星眼','爱心眼'],motion:['bubble','aidale'],face:{smile:.9}},
+    shy:{expression:'脸红',face:{smile:.5}},
+    sad:{expression:'悲伤',face:{smile:-.5,brow:-.4}},
+    surprised:{expression:'感叹号',face:{brow:.6}},
+    angry:{expression:'生气',face:{smile:-.4,brow:-.6}},
+    poke:{expression:['吐舌','星星眼'],motion:['splash','selfieQuick'],face:{smile:.6}}
+  }},
+  pink:{idle:'Idle',moods:{
+    listening:{expression:'SoftSmile',motion:'Nod',face:{smile:.2}},
+    speaking:{expression:'SoftSmile',motion:'SpeechBob'},
+    thinking:{motion:['HandToChin','Curious'],face:{brow:-.2}},
+    happy:{expression:'Smile',motion:['FingerHeart','Wave'],face:{smile:.8}},
+    shy:{expression:'SoftSmile',motion:'Airy',face:{smile:.4}},
+    sad:{expression:'Sleepy',motion:'Quiet',face:{smile:-.4,brow:-.4}},
+    surprised:{expression:'Surprised',face:{brow:.6}},
+    angry:{expression:'Angry',motion:'Shake'},
+    poke:{expression:['WinkLeft','WinkRight','Smug'],motion:['Wave','Curious'],face:{smile:.6}}
+  }},
+  chan:{idle:'IDLE',moods:{
+    listening:{face:{smile:.25,brow:.15}},
+    speaking:{face:{smile:.3}},
+    thinking:{expression:'圈圈眼',face:{brow:-.25}},
+    happy:{expression:['爱心眼','><'],motion:'默认手切举手',face:{smile:.9}},
+    shy:{expression:'脸红',face:{smile:.5}},
+    sad:{expression:'流泪',face:{smile:-.5,brow:-.4}},
+    surprised:{expression:'流冷汗',face:{brow:.6}},
+    angry:{expression:'黑脸',face:{smile:-.4,brow:-.6}},
+    poke:{expression:['><','兔牙'],motion:'竖手指切出来动画',face:{smile:.6}}
+  }}
+};
+// Short reply sentiment, so a happy or sorry sentence shows on the face.
+const sentiments=[
+  ['happy',/哈哈|嘿嘿|太好了|真棒|好耶|开心|喜欢|恭喜|成功|完成啦|谢谢|可爱|棒|😊|😄|❤/],
+  ['sad',/难过|伤心|抱歉|对不起|可惜|遗憾|失败了|哭|累了|辛苦/],
+  ['surprised',/哇|诶|真的吗|居然|竟然|天哪|！？|\?!/],
+  ['shy',/害羞|不好意思|脸红|嘿嘿嘿/],
+  ['angry',/生气|讨厌|哼/],
+  ['thinking',/让我想想|嗯……|我想一下|考虑一下|稍等/]
+];
+const pick=value=>Array.isArray(value)?value[Math.floor(Math.random()*value.length)]:value;
+const PRIORITY={idle:1,normal:2,force:3};
+
 export class Character {
-  constructor(){this.level=0;this.revision=0;this.wrap=document.getElementById('character-wrap');}
+  constructor(){
+    this.level=0;this.revision=0;this.state='idle';this.mood=null;this.moodUntil=0;
+    this.face={smile:0,brow:0};this.faceTarget={smile:0,brow:0};
+    this.wrap=document.getElementById('character-wrap');
+    this.pointerAt=0;
+    // Keep the footer offset current even when only the still preview shows.
+    this.frameObserver=new ResizeObserver(()=>this.layout());
+    this.frameObserver.observe(this.wrap);
+    const footer=document.querySelector('.room-footer');if(footer)this.frameObserver.observe(footer);
+  }
+  footerOffset(){
+    const scene=this.wrap.parentElement?.getBoundingClientRect(),footer=document.querySelector('.room-footer')?.getBoundingClientRect();
+    if(scene&&footer?.height)this.wrap.parentElement.style.setProperty('--footer-offset',Math.max(0,Math.round(scene.bottom-footer.top))+'px');
+  }
   async setup(){
     if(!window.Live2DCubismCore)await loadScript('/avatar-local/core.js');
     if(!window.PIXI.live2d)await loadScript('/vendor/cubism4.min.js');
     this.canvas=document.getElementById('character');
     this.app=new window.PIXI.Application({view:this.canvas,resizeTo:this.wrap,backgroundAlpha:0,antialias:true,resolution:Math.min(devicePixelRatio,2),autoDensity:true});
-    this.observer=new ResizeObserver(()=>{this.app.resize();this.layout();});
+    const relayout=()=>{this.app.resize();this.layout();};
+    this.observer=new ResizeObserver(relayout);
     this.observer.observe(this.wrap);
+    const stage=document.getElementById('character-stage');if(stage)this.observer.observe(stage);
+    const footer=document.querySelector('.room-footer');if(footer)this.observer.observe(footer);
+    window.addEventListener('resize',relayout);
+    window.addEventListener('qiban:character-size',()=>this.layout());
+    // Head, eyes and body follow the cursor anywhere in the window, eased by
+    // the model's focus controller. They drift back to centre when the
+    // cursor leaves the window or rests for a few seconds.
+    window.addEventListener('pointermove',event=>this.look(event.clientX,event.clientY),{passive:true});
+    document.documentElement.addEventListener('pointerleave',()=>this.center());
+    window.addEventListener('blur',()=>this.center());
+    this.idleTimer=setInterval(()=>{if(this.pointerAt&&Date.now()-this.pointerAt>4000){this.pointerAt=0;this.center();}},1000);
+    this.canvas.addEventListener('pointerdown',event=>this.poke(event));
+  }
+  async settings(avatar){
+    // Some packs keep expressions and motions in folders that their
+    // model3.json does not list; the catalog names them so they can be used.
+    if(!avatar.expressions?.length&&!avatar.motions)return avatar.model;
+    const json=await fetch(avatar.model).then(r=>{if(!r.ok)throw new Error('模型描述读取失败');return r.json();});
+    const refs=json.FileReferences||(json.FileReferences={});
+    if(avatar.expressions?.length&&!refs.Expressions?.length)refs.Expressions=avatar.expressions;
+    if(avatar.motions)refs.Motions={...avatar.motions,...(refs.Motions||{})};
+    json.url=new URL(avatar.model,location.href).href;
+    return json;
   }
   async load(avatar,core){
     const revision=++this.revision;
@@ -22,7 +110,7 @@ export class Character {
     this.wrap.dataset.avatar=avatar.id;
     this.wrap.dataset.render='fallback';
     this.model?.destroy({children:true});
-    this.model=null;
+    this.model=null;this.current=avatar;this.profile=profiles[avatar.id]||profiles.whale;
     canvas.hidden=true;
     still.src=avatar.preview||'/mark.svg';still.alt=avatar.name;still.hidden=false;
     loading.hidden=true;
@@ -33,34 +121,118 @@ export class Character {
       await this.runtime;
       if(revision!==this.revision)return;
       loading.hidden=false;
-      const model=await window.PIXI.live2d.Live2DModel.from(avatar.model,{autoInteract:true});
+      const source=await this.settings(avatar);
+      const model=await window.PIXI.live2d.Live2DModel.from(source,{autoInteract:false,idleMotionGroup:this.profile.idle});
       if(revision!==this.revision){model.destroy({children:true});return;}
-      this.model=model;this.original={width:model.width,height:model.height};
-      this.app.stage.addChild(model);model.anchor.set(0.5,1);
-      canvas.hidden=false;still.hidden=true;loading.hidden=true;
-      this.app.resize();this.layout();
-      model.on('hit',()=>this.motion());
-      model.internalModel.on('beforeModelUpdate',()=>{
-        if(this.level>0.004||this.wasSpeaking)model.internalModel.coreModel.setParameterValueById('ParamMouthOpenY',this.level);
-        this.wasSpeaking=this.level>0.004;
-      });
-      this.current=avatar;
+      this.model=model;model.alpha=0;
+      this.app.stage.addChild(model);model.anchor.set(0,0);
+      this.expressions=new Set((model.internalModel.settings.expressions||[]).map(e=>e.Name||e.name));
+      this.motions=new Set(Object.keys(model.internalModel.settings.motions||{}));
+      model.internalModel.on('beforeModelUpdate',()=>this.drive(model));
+      canvas.hidden=false;loading.hidden=true;
+      await this.settle(model,revision);
+      if(revision!==this.revision)return;
+      still.hidden=true;model.alpha=1;
       this.wrap.dataset.render='live2d';
+      this.setState(this.state);
     }catch(error){
       if(revision!==this.revision)return;
       console.warn('Live2D',error.message);
-      this.wrap.dataset.render='error';
-      loading.textContent='角色加载失败，已显示静态预览';
+      this.wrap.dataset.render='error';canvas.hidden=true;still.hidden=false;
+      loading.hidden=false;loading.textContent='角色加载失败，已显示静态预览';
     }
   }
+  // Measure the drawn body (not the model's padded canvas) once its size
+  // stops changing, so the fit uses the real crown-to-shoe height.
+  async settle(model,revision){
+    let previous=null;
+    for(let frame=0;frame<40;frame++){
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+      if(revision!==this.revision||model.destroyed)return;
+      model.scale.set(1);model.position.set(0,0);
+      const b=model.getLocalBounds();
+      if(b.width>4&&b.height>4&&previous&&Math.abs(b.width-previous.width)<1&&Math.abs(b.height-previous.height)<1)break;
+      previous={x:b.x,y:b.y,width:b.width,height:b.height};
+    }
+    const b=model.getLocalBounds();
+    this.bounds={x:b.x,y:b.y,width:b.width,height:b.height};
+    this.app.resize();this.layout();
+  }
+  // Fit the whole body into the stage box: it sits above the room's footer,
+  // keeps headroom at the top and is centred horizontally in the box.
   layout(){
+    this.footerOffset();
+    const model=this.model,b=this.bounds;
+    if(!model||!b)return;
+    const wrapRect=this.wrap.getBoundingClientRect();
+    const stage=document.getElementById('character-stage')?.getBoundingClientRect()||wrapRect;
+    const footer=document.querySelector('.room-footer')?.getBoundingClientRect();
+    const top=stage.top-wrapRect.top,left=stage.left-wrapRect.left,width=stage.width;
+    const bottom=Math.min(stage.bottom,footer&&footer.height?footer.top-6:stage.bottom)-wrapRect.top;
+    const height=Math.max(60,bottom-top);
+    const size=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--character-size'))||1;
+    const scale=Math.min(width/b.width,height/b.height)*Math.min(1.15,Math.max(.8,size));
+    model.scale.set(scale);
+    model.position.set(left+(width-b.width*scale)/2-b.x*scale,bottom-(b.y+b.height)*scale);
+    this.wrap.style.setProperty('--model-top',Math.max(0,bottom-b.height*scale)+'px');
+  }
+  look(x,y){
+    if(!this.model||document.body.classList.contains('reduce-motion'))return;
+    const rect=this.canvas.getBoundingClientRect();
+    this.pointerAt=Date.now();
+    this.model.focus(x-rect.left,y-rect.top);
+  }
+  center(){
+    const focus=this.model?.internalModel?.focusController;
+    if(focus){focus.targetX=0;focus.targetY=0;}
+  }
+  poke(event){
     if(!this.model)return;
-    const {clientWidth:w,clientHeight:h}=this.wrap;
-    this.model.scale.set(Math.min(w*.94/this.original.width,h*.96/this.original.height));
-    this.model.position.set(w*.51,h*.90);
+    const rect=this.canvas.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top;
+    const b=this.model.getBounds();
+    if(x<b.x||x>b.x+b.width||y<b.y||y>b.y+b.height)return;
+    this.react('poke',3500);
+  }
+  // Called every frame before the model is drawn: lip sync plus the small
+  // mood offsets on the mouth and brows, eased so changes never snap.
+  drive(model){
+    const core=model.internalModel.coreModel;
+    if(this.mood&&Date.now()>this.moodUntil){this.mood=null;this.applyMood();}
+    for(const key of ['smile','brow'])this.face[key]+=(this.faceTarget[key]-this.face[key])*.08;
+    try{
+      if(Math.abs(this.face.smile)>.01)core.addParameterValueById('ParamMouthForm',this.face.smile);
+      if(Math.abs(this.face.brow)>.01){core.addParameterValueById('ParamBrowLY',this.face.brow);core.addParameterValueById('ParamBrowRY',this.face.brow);}
+      if(this.level>0.004||this.wasSpeaking)core.setParameterValueById('ParamMouthOpenY',this.level);
+    }catch{}
+    this.wasSpeaking=this.level>0.004;
   }
   mouth(level){this.level=Math.min(1,Math.max(0,level*2.5||0));}
-  motion(){
-    if(this.current?.motion&&!document.body.classList.contains('reduce-motion'))this.model?.motion(this.current.motion)?.catch(()=>{});
+  // Ongoing state from the call or tasks: idle, listening, speaking, thinking.
+  setState(state='idle'){
+    const changed=state!==this.state;this.state=state;
+    if(!this.mood)this.applyMood(changed);
   }
+  // A short mood from a reply or a click, which then falls back to the state.
+  react(mood,ms=5000){
+    if(!this.profile?.moods[mood])return;
+    this.mood=mood;this.moodUntil=Date.now()+ms;this.applyMood(true);
+  }
+  sentiment(text=''){
+    for(const [mood,pattern] of sentiments)if(pattern.test(text)){this.react(mood,mood==='thinking'?3000:5000);return mood;}
+    return null;
+  }
+  applyMood(play=false){
+    const spec=this.profile?.moods[this.mood||this.state]||{};
+    this.faceTarget={smile:spec.face?.smile||0,brow:spec.face?.brow||0};
+    const model=this.model;if(!model)return;
+    const expression=[spec.expression].flat().filter(name=>name&&this.expressions?.has(name));
+    try{
+      if(expression.length)model.expression(pick(expression));
+      else model.internalModel.motionManager.expressionManager?.resetExpression();
+    }catch{}
+    const reduce=document.body.classList.contains('reduce-motion');
+    const motion=[spec.motion].flat().filter(name=>name&&this.motions?.has(name));
+    if(play&&motion.length&&!reduce)model.motion(pick(motion),undefined,this.mood?PRIORITY.force:PRIORITY.normal)?.catch?.(()=>{});
+  }
+  motion(kind='happy'){this.react(kind==='happy'?'happy':kind);}
 }

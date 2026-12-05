@@ -31,7 +31,11 @@ document.querySelectorAll('[data-icon]').forEach(el => el.innerHTML = `<svg view
 let state, events, liveSocket, audio, voiceBusy = false, voiceActive = false, mediaStream, mediaTimer, mediaSource, toastTimer;
 const mediaFeeds=new Map();let videoOptions={maxLongSide:512,jpegQuality:.75,intervalMs:1000,focus:'auto'};
 let wantVoice = false, reconnectAttempts = 0, reconnectTimer, reconnectInFlight = false, micMutedWanted = false;
-const experience=createExperience({toast,onTasks:()=>tab('tasks'),persist:patch=>api('experience',patch)});
+const experience=createExperience({toast,onTasks:()=>tab('tasks'),persist:patch=>api('experience',patch),onVoiceState:value=>{voiceMood=value;roommateState();}});
+let voiceMood='idle';
+// The roommate's ongoing state: the call state while talking, otherwise
+// "thinking" while a DSH task runs, otherwise idle.
+function roommateState(){const inCall=['listening','speaking'].includes(voiceMood);const busy=state?.jobs?.some(j=>j.kind!=='chat'&&['running','queued'].includes(j.status));character.setState(inCall?voiceMood:busy?'thinking':'idle');}
 const welcomeTemplate=$('welcome').cloneNode(true);
 let followingMessages=true,sendingInput=false;
 const character = new Character();
@@ -71,7 +75,7 @@ function idlePresence(){
 }
 function message(item) {
   if (state.messages.some(m => m.id === item.id)) return;
-  state.messages.push(item); renderMessage(item); if (item.role === 'assistant') character.motion('happy');
+  state.messages.push(item); renderMessage(item);
 }
 function renderMessage(item) {
   const nearBottom=followingMessages||$('messages').scrollHeight-$('messages').scrollTop-$('messages').clientHeight<70;
@@ -96,7 +100,7 @@ document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => tab(b.dat
 $('room-nav').onclick = () => tab('chat'); $('tasks-nav').onclick = () => tab('tasks'); $('memory-nav').onclick = () => tab('memories');
 function compose() { tab('chat');agentUI.mode(true);$('input').focus(); }
 $('new-task').onclick=compose;
-function renderJobs(){experience.jobs(state.jobs);agentUI.render();}
+function renderJobs(){experience.jobs(state.jobs);agentUI.render();roommateState();}
 function renderMemories() {
   $('memories').replaceChildren();
   if (!state.memories.length) { const empty = document.createElement('div'); empty.className = 'empty-state'; empty.textContent = '这里还空着。\n你想让我记住什么？'; $('memories').append(empty); }
@@ -117,7 +121,8 @@ function connectEvents() {
     if(e.type==='projects'){state.projects=e.projects;state.activeProjectId=e.activeProjectId;agentUI.render();}
     if (e.type === 'message') message(e.message);
     if (e.type === 'job') {
-      const index = state.jobs.findIndex(j => j.id === e.job.id); if (index >= 0) state.jobs[index] = e.job; else state.jobs.unshift(e.job);
+      const index = state.jobs.findIndex(j => j.id === e.job.id), before = index >= 0 ? state.jobs[index].status : null; if (index >= 0) state.jobs[index] = e.job; else state.jobs.unshift(e.job);
+      if (e.job.kind !== 'chat' && before && before !== e.job.status) { if (e.job.status === 'completed') character.react('happy'); else if (e.job.status === 'failed') character.react('sad'); }
       renderJobs();
       if (e.job.kind === 'chat' && e.job.status === 'failed') toast(e.job.result);
     }
@@ -227,7 +232,7 @@ async function startVoice(reconnecting = false) {
       if (event.action === 'response.audio.done') audio?.done(d);
       if (event.action === 'response.audio.stop') { audio?.stop(d.run_id); $('character-state').textContent = '听你说话';experience.setVoiceState(audio?.inputMuted?'muted':'listening'); }
       if (event.action === 'input.speech.started') {experience.setVoiceState(audio?.inputMuted?'muted':'listening'); $('character-state').textContent = '认真听着'; }
-      if (event.action === 'output.transcript.updated' || event.action === 'output.transcript.done') { $('speech').textContent = d.text; $('speech').hidden = false; $('character-state').textContent = '和你说话'; }
+      if (event.action === 'output.transcript.updated' || event.action === 'output.transcript.done') { $('speech').textContent = d.text; $('speech').hidden = false; $('character-state').textContent = '和你说话'; if (event.action === 'output.transcript.done') character.sentiment(d.text); }
       if(event.action==='response.interrupted')audio?.stop(d.run_id);
       if (event.action === 'response.ended') { if(d.status==='completed'&&d.run_id)audio?.done(d); setTimeout(() => $('speech').hidden = true, 8000); $('character-state').textContent = '在这里陪你'; }
       if (event.action === 'error') toast(d.error?.code==='tts_voice_reference_invalid'?'该音色当前不支持实时通话，请在音色工坊选择已验证的声音。':d.error?.message || 'MOSS 请求未被接受');
