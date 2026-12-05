@@ -30,7 +30,7 @@ const icons = {
 document.querySelectorAll('[data-icon]').forEach(el => el.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[el.dataset.icon] || ''}</svg>`);
 let state, events, liveSocket, audio, voiceBusy = false, voiceActive = false, mediaStream, mediaTimer, mediaSource, toastTimer;
 const mediaFeeds=new Map();let videoOptions={maxLongSide:512,jpegQuality:.75,intervalMs:1000,focus:'auto'};
-let wantVoice = false, reconnectAttempts = 0, reconnectTimer, reconnectInFlight = false;
+let wantVoice = false, reconnectAttempts = 0, reconnectTimer, reconnectInFlight = false, micMutedWanted = false;
 const experience=createExperience({toast,onTasks:()=>tab('tasks'),persist:patch=>api('experience',patch)});
 const welcomeTemplate=$('welcome').cloneNode(true);
 let followingMessages=true,sendingInput=false;
@@ -40,8 +40,11 @@ const voiceWorkshop=createVoiceWorkshop({getState:()=>state,api,getAudio:()=>aud
 window.addEventListener('qiban:open-voices',()=>voiceWorkshop.open().catch(e=>toast(e.message)));
 $('voices-nav').onclick=()=>voiceWorkshop.open().catch(e=>toast(e.message));
 const settingsUI=createSettings({getState:()=>state,api,getAudio:()=>audio,toast,onSaved:()=>setName(state.roommateName||state.name)});
-const setup=createSetup({api,getState:()=>state,onChange:()=>{renderSetup();agentUI.render();}});
-window.addEventListener('qiban:open-agent-settings',()=>setup.open('dsh'));
+const setup=createSetup({api,getState:()=>state,onChange:()=>{renderSetup();agentUI.render();},onDone:(done,origin)=>{
+  if(done==='moss'){if(origin==='voice')startVoice();else toast('MOSS 已连接。点「开始语音」就能和室友说话。');}
+  if(done==='dsh')toast(origin==='task'?'DSH 已连接。再点一次「交给 DSH」提交刚才的任务。':'DSH 已连接。在任务框写下要做的事，点「交给 DSH」。');
+}});
+window.addEventListener('qiban:open-agent-settings',()=>setup.open('dsh',{from:'top'}));
 const agentUI=createAgentUI({getState:()=>state,api,toast,compose,showTasks:()=>tab('tasks')});
 window.qibanDesktop?.onEvent(name=>{if(name==='audio-settings')openSettings();if(['end-call','hide'].includes(name))endVoice();});
 function toast(text) { $('toast').textContent = text; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, 6000); }
@@ -56,10 +59,14 @@ function setName(name) { $('typing').querySelector('small').textContent=name+'�
 function renderSetup(){
   const moss=!state.settings.hasKey;
   const dsh=state.harness.status!=='connected'&&!!window.qibanDesktop;
-  const button=$('setup-open');
-  button.hidden=!moss&&!dsh;
-  button.textContent=moss?'设置语音':'连接 DSH';
-  button.onclick=()=>setup.open(moss?'moss':'dsh');
+  $('setup-moss-open').hidden=!moss;$('setup-moss-open').onclick=()=>setup.open('moss',{from:'top'});
+  $('setup-dsh-open').hidden=!dsh;$('setup-dsh-open').onclick=()=>setup.open('dsh',{from:'top'});
+  document.body.dataset.mossReady=String(!moss);document.body.dataset.dshReady=String(!dsh);
+  if(!voiceActive&&!wantVoice)idlePresence();
+}
+function idlePresence(){
+  if(!state.settings.hasKey)return presence('语音还没设置','点「开始语音」，按提示粘贴 MOSS Key 就能说话。');
+  presence('在这里陪你',state.harness.status==='connected'||state.harness.installed&&!window.qibanDesktop?'开始语音陪伴，或把任务交给 DSH。':'语音可以直接用；要交任务，先点顶部「连接 DSH」。');
 }
 function message(item) {
   if (state.messages.some(m => m.id === item.id)) return;
@@ -105,7 +112,7 @@ function connectEvents() {
   events.onmessage = ({ data }) => {
     const e = JSON.parse(data);
     if(e.type==='voice-status')window.dispatchEvent(new CustomEvent('qiban:voice-status',{detail:e}));
-    if(e.type==='agent'){state.harness=e.harness;renderSetup();agentUI.render();if(!voiceActive)presence(state.harness.installed?'在这里陪你':'后台 Agent 未连接',state.harness.installed?'可以开启语音，或者提交任务':'配置 MOSS 后可语音陪伴，连接 Agent 后可做复杂任务');$('connection-summary').textContent=state.harness.installed?'语音陪伴 · 已发现 Agent 入口':'语音陪伴 · Agent 未连接';}
+    if(e.type==='agent'){state.harness=e.harness;renderSetup();agentUI.render();$('connection-summary').textContent=state.harness.installed?'语音陪伴 · 已发现 Agent 入口':'语音陪伴 · Agent 未连接';}
     if(e.type==='projects'){state.projects=e.projects;state.activeProjectId=e.activeProjectId;agentUI.render();}
     if (e.type === 'message') message(e.message);
     if (e.type === 'job') {
@@ -114,7 +121,7 @@ function connectEvents() {
       if (e.job.kind === 'chat' && e.job.status === 'failed') toast(e.job.result);
     }
     if (e.type === 'memories') { state.memories = e.memories; renderMemories(); }
-    if (e.type === 'roommate') {state.roommateName=e.roommateName;state.experience.room.avatar=e.avatar;setName(e.roommateName);}
+    if (e.type === 'roommate') {const changed=state.experience.room.avatar!==e.avatar;state.roommateName=e.roommateName;state.experience.room.avatar=e.avatar;setName(e.roommateName);if(changed&&voiceActive)toast(`已换成${e.roommateName}，通话继续，不用重新连接。`);}
     if (e.type === 'settings') {state.name=e.name;state.roommateName=e.roommateName||e.name;setName(state.roommateName);if(e.settings){state.settings=e.settings;renderSetup();api('voices/library').then(l=>experience.setVoiceName([...l.custom,...l.defaults].find(v=>v.id===state.settings.voice)?.name)).catch(()=>{});videoOptions={...videoOptions,...e.settings.video};}}
     if (e.type === 'history-cleared') { state.messages = []; restoreHistory(); }
   };
@@ -136,7 +143,7 @@ async function sendInput(event) {
     if($('input').value.trim()===text){$('input').value='';$('input').dispatchEvent(new Event('input'));}
     tab('tasks');
   }
-  catch (err) { if(err.code==='AGENT_UNAVAILABLE'){setup.open('dsh');api('agent/check').catch(()=>{});}if(err.code==='PROJECT_SELECTION_REQUIRED'){compose(true);agentUI.setContext('auto');}toast(err.message); } finally { sendingInput=false;$('send').disabled = false; }
+  catch (err) { if(err.code==='AGENT_UNAVAILABLE'){setup.open('dsh',{from:'task'});api('agent/check').catch(()=>{});}if(err.code==='PROJECT_SELECTION_REQUIRED'){compose(true);agentUI.setContext('auto');}toast(err.message); } finally { sendingInput=false;$('send').disabled = false; }
 }
 $('composer').onsubmit = sendInput;
 $('input').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendInput(); } };
@@ -160,34 +167,39 @@ function sendLive(value) {
 }
 function presence(title, detail, active = false) { $('presence-title').textContent = title; $('presence-detail').textContent = detail; $('presence-dot').classList.toggle('live', active); }
 async function endVoice(keepIntent = false) {
-  if (!keepIntent) { wantVoice = false; reconnectAttempts = 0; clearTimeout(reconnectTimer); }
-  voiceActive = false; voiceBusy = false;experience.setVoiceState('idle');
+  if (!keepIntent) { wantVoice = false; reconnectAttempts = 0; clearTimeout(reconnectTimer); micMutedWanted = false; }
+  else if (audio) micMutedWanted = audio.inputMuted;
+  voiceActive = false; voiceBusy = false;experience.setVoiceState(keepIntent?'reconnecting':'idle');
   const socket = liveSocket; liveSocket = null;
   await stopMedia();
   const current = audio; audio = null; await current?.close();
   if (socket && socket.readyState < WebSocket.CLOSING) socket.close();
   $('mic-mute').classList.remove('selected');$('speaker-mute').classList.remove('selected');for(const id of ['mic-mute','speaker-mute'])$(id).setAttribute('aria-pressed','false');$('mic-mute').title='麦克风静音';$('speaker-mute').title='扬声器静音';
-  $('voice').classList.remove('live'); $('voice-label').textContent = '开始语音陪伴'; $('voice').disabled = false;
+  character.mouth(0);
+  $('voice').classList.remove('live'); $('voice').disabled = false;
+  if (keepIntent) { $('voice-label').textContent = '取消重连'; $('character-state').textContent = '正在重新连接'; return; }
+  $('voice-label').textContent = '开始语音陪伴';
   $('character-state').textContent = '在这里陪你'; $('panel-state').textContent = '认识你，是从一句话开始的。';
-  presence('在这里陪你', state.harness.installed?'开始语音陪伴，或把任务交给 DSH。':'后台 Agent 未连接，MOSS 语音可单独使用。');
+  idlePresence();
 }
 async function recoverVoice(text, retryable = true) {
   if (reconnectInFlight) return; reconnectInFlight = true;
-  const retry = retryable && wantVoice && reconnectAttempts < 3;
+  const retry = retryable && wantVoice && reconnectAttempts < 3, exhausted = retryable && wantVoice && reconnectAttempts >= 3;
   await endVoice(retry);
   if (retry) {
-    reconnectAttempts++; presence('正在重新连接…', '后台任务继续运行，正在恢复室友通话。');
+    reconnectAttempts++; presence(`正在重新连接…（第 ${reconnectAttempts}/3 次）`, '会优先接回原来的对话，后台任务不受影响。');
     reconnectTimer = setTimeout(() => { reconnectInFlight = false; if (wantVoice) startVoice(true); }, 1500 * reconnectAttempts);
-  } else { reconnectInFlight = false; if (text) toast(text); }
+  } else { reconnectInFlight = false; if (text) toast(text); if (exhausted) toast('重连 3 次都没有成功。请检查网络，再点「开始语音」。'); }
 }
 async function startVoice(reconnecting = false) {
   if (voiceBusy) return;
   if (liveSocket || voiceActive) { await endVoice(); return; }
-  if (!state.settings.hasKey) { setup.open('moss');return; }
+  if (!state.settings.hasKey) { setup.open('moss',{from:'voice'});return; }
   wantVoice = true; if (!reconnecting) reconnectAttempts = 0;
-  voiceBusy = true;experience.setVoiceState('connecting'); $('voice').disabled = true; presence('正在连接…', '准备麦克风与实时语音');
+  voiceBusy = true;experience.setVoiceState(reconnecting?'reconnecting':'connecting'); $('voice').disabled = !reconnecting; if(!reconnecting)$('voice-label').textContent='正在连接…'; presence(reconnecting?'正在接回原来的对话…':'正在连接…', '准备麦克风与实时语音');
   try {
-    audio = new RoomAudio(sendLive, level => character.mouth(level), state.settings.audio, stats=>{settingsUI.updateStats(stats);experience.audioStats(stats);if(stats.error)toast(stats.error);}); await audio.prepare();
+    const local = audio = new RoomAudio(sendLive, level => character.mouth(level), state.settings.audio, stats=>{settingsUI.updateStats(stats);experience.audioStats(stats);if(stats.error)toast(stats.error);}); await local.prepare();
+    if (!wantVoice || audio !== local) { await local.close(); voiceBusy = false; return; }
     liveSocket = new WebSocket(`ws://${location.host}/live?token=${state.token}${reconnecting?'&resume=1':''}`); liveSocket.binaryType = 'arraybuffer';
     const thisSocket = liveSocket;let rotateSession=false;
     const timer = setTimeout(() => { if (!voiceActive && liveSocket === thisSocket) { toast('连接超时，请重试'); endVoice(); } }, 30000);
@@ -198,12 +210,14 @@ async function startVoice(reconnecting = false) {
       if (event.action === 'qiban.status') {
         if(d.status==='dsh-sync')toast(d.text);
         if (d.status === 'ready') {
-          clearTimeout(timer);reconnectAttempts=0;experience.setVoiceState('listening'); voiceActive = true; voiceBusy = false; audio.enabled = true;
+          clearTimeout(timer);const resumed=reconnectAttempts>0;reconnectAttempts=0;voiceActive = true; voiceBusy = false; audio.enabled = true;
+          if(micMutedWanted){audio.setInputMuted(true);$('mic-mute').classList.add('selected');$('mic-mute').setAttribute('aria-pressed','true');$('mic-mute').title='恢复麦克风';}
+          experience.setVoiceState(audio.inputMuted?'muted':'listening');
           $('voice').disabled = false; $('voice').classList.add('live'); $('voice-label').textContent = '结束陪伴';
-          $('character-state').textContent = '听你说话'; $('panel-state').textContent = '实时语音已连接'; presence('全双工 · 我在听', '边听边说，可以随时打断我。', true);
-          toast(d.text);
+          $('character-state').textContent = '听你说话'; $('panel-state').textContent = '实时语音已连接'; presence(audio.inputMuted?'麦克风已静音':'全双工 · 我在听', audio.inputMuted?'你仍能听到室友的声音，点麦克风恢复。':'边听边说，可以随时打断我。', true);
+          toast(resumed?'已重新连上，接着刚才的话题聊。':d.text);
         } else if (d.status === 'closed') recoverVoice(d.text, !!d.reconnect||rotateSession);
-        else if (d.status === 'error') { toast(d.text); endVoice(); }
+        else if (d.status === 'error') { if(d.code==='MOSS_KEY_MISSING'){state.settings.hasKey=false;renderSetup();endVoice().then(()=>setup.open('moss',{from:'voice'}));} else if(d.code==='LIVE_BUSY'&&wantVoice&&reconnectAttempts>0&&reconnectAttempts<3)recoverVoice(d.text,true); else { toast(d.text); endVoice(); } }
         else if (d.status === 'warning') toast(d.text);
       }
       if(event.action==='media.configured'){if(d.video)videoOptions={...videoOptions,maxLongSide:d.video.max_long_side,jpegQuality:d.video.jpeg_quality,intervalMs:d.video.interval_ms};try{audio?.configure(d);}catch(error){toast(error.message);endVoice();}}
@@ -218,11 +232,13 @@ async function startVoice(reconnecting = false) {
       if (event.action === 'error') toast(d.error?.code==='tts_voice_reference_invalid'?'该音色当前不支持实时通话，请在音色工坊选择已验证的声音。':d.error?.message || 'MOSS 请求未被接受');
       if (event.action === 'session.closing') {rotateSession=true;presence('正在衔接下一段对话','当前连接到时后会自动重连，并带上近期记忆。',true);}
     };
+    // Only the current socket may trigger recovery; a stale socket closing
+    // later must not end or restart the call that replaced it.
     liveSocket.onclose = () => { clearTimeout(timer); if (liveSocket === thisSocket) recoverVoice('实时连接已结束，请重新开始。'); };
-    liveSocket.onerror = () => recoverVoice('实时连接中断，请检查网络后重试。');
+    liveSocket.onerror = () => { if (liveSocket === thisSocket) recoverVoice('实时连接中断，请检查网络后重试。'); };
   } catch (e) { toast(e.name === 'NotAllowedError' ? '需要允许麦克风权限才能语音聊天。' : '语音启动失败：' + e.message); await endVoice(); }
 }
-$('voice').onclick = () => { if (reconnectInFlight) { reconnectInFlight = false; endVoice(); } else startVoice(); };
+$('voice').onclick = () => { if (reconnectInFlight || (wantVoice && !voiceActive && reconnectAttempts > 0)) { reconnectInFlight = false; const socket = liveSocket; endVoice().then(() => { if (socket) socket.onclose = socket.onerror = null; }); toast('已取消重连。'); } else startVoice(); };
 async function stopMedia(source) {
   for(const [name,feed] of [...mediaFeeds])if(!source||source===name){mediaFeeds.delete(name);clearTimeout(feed.timer);feed.stream.getTracks().forEach(t=>t.stop());feed.video.srcObject=null;feed.video.hidden=true;sendLive({action:'video.state',source:name,enabled:false});$(name).classList.remove('selected');}
   $('preview-wrap').hidden=mediaFeeds.size===0;$('preview-wrap').classList.toggle('dual-preview',mediaFeeds.size===2);
@@ -246,8 +262,8 @@ window.addEventListener('pagehide', () => { for(const feed of mediaFeeds.values(
 try {
   state = await fetch('/api/state').then(r => { if (!r.ok) throw new Error('本地服务不可用'); return r.json(); });
   experience.hydrate(state.experience);avatarPicker.update(state.avatars,state.experience.room.avatar);if(state.experience?.draft!==undefined)$('input').value=state.experience.draft;setName(state.roommateName||state.name); videoOptions={...videoOptions,...state.settings.video}; applyMode(state.mode); restoreHistory(); renderJobs(); renderMemories(); connectEvents();agentUI.mode(true);renderSetup();api('voices/library').then(library=>{const voice=[...library.custom,...library.defaults].find(v=>v.id===state.settings.voice);experience.setVoiceName(voice?.name);}).catch(()=>{});
-  if(!state.experience.setupSeen&&(!state.settings.hasKey||window.qibanDesktop&&state.harness.status!=='connected'))setup.open(state.settings.hasKey?'dsh':'moss');
-  if (!state.harness.installed){presence('后台 Agent 未连接','MOSS 语音可单独使用；复杂任务需要 DSH');toast('后台 Agent 未连接，可先使用 MOSS 语音，或在设置中连接 DSH。');}
+  if(!state.experience.setupSeen&&(!state.settings.hasKey||window.qibanDesktop&&state.harness.status!=='connected'))setup.open(state.settings.hasKey?'dsh':'moss',{from:'first'});
+  else if (!state.harness.installed) toast('还没发现 DSH 桌面端。语音可以先用；要交任务，点顶部「连接 DSH」按提示安装并登录。');
 } catch (err) { toast('初始化失败：' + err.message); }
 
 $('mic-mute').onclick=()=>{if(!audio||!voiceActive)return toast('先开始语音陪伴');audio.setInputMuted(!audio.inputMuted);$('mic-mute').classList.toggle('selected',audio.inputMuted);experience.setVoiceState(audio.inputMuted?'muted':'listening');$('mic-mute').setAttribute('aria-pressed',audio.inputMuted);$('mic-mute').title=audio.inputMuted?'恢复麦克风':'麦克风静音';presence(audio.inputMuted?'麦克风已静音':'我在听',audio.inputMuted?'你仍能听到室友的声音':'你可以随时说话，也可以打断我。',true);};

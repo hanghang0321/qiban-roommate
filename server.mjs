@@ -199,7 +199,10 @@ server.on('upgrade', (req, socket, head) => {
   if (!origins.has(req.headers.origin) || url.searchParams.get('token') !== token || !['/events','/live'].includes(url.pathname)) { socket.destroy(); return; }
   wsServer.handleUpgrade(req, socket, head, ws => {
     if (url.pathname === '/events') { clients.add(ws); ws.on('close', () => clients.delete(ws)); return; }
-    if (!key || (live && !live.closed)) { ws.send(JSON.stringify({ action: 'qiban.status', data: { status: 'error', text: !key ? '请先在设置中保存 MOSS Key' : '已有一个实时会话，请先结束它' } })); ws.close(); return; }
+    // A reconnect can arrive before the previous browser socket's close event
+    // was processed. Its owner is gone, so end it and resume its session.
+    if (live && !live.closed && live.browser.readyState !== WebSocket.OPEN) live.close();
+    if (!key || (live && !live.closed)) { ws.send(JSON.stringify({ action: 'qiban.status', data: { status: 'error', code: !key ? 'MOSS_KEY_MISSING' : 'LIVE_BUSY', text: !key ? '还没有 MOSS Key，语音没有开始。点房间顶部「设置语音」，粘贴 MOSS API Key 并验证。' : '已有一个语音通话在进行。请先在原窗口结束通话，再重新开始。' } })); ws.close(); return; }
     const resumeSessionId=url.searchParams.get('resume')==='1'?live?.sessionId:undefined;
     live = new LiveSession({ browser: ws, key, store, harness, broadcast, settings,resumeSessionId,onVoiceStatus:event=>{
       if(!event.id)return;voices.compatibility(event.id,event.ok,event.reason||'');broadcast({type:'voice-status',...event});
