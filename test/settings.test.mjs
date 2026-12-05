@@ -1,0 +1,6 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {defaults,mergeSettings,validateSettings} from '../lib/settings.mjs';
+test('legacy settings retain safe audio and desktop defaults',()=>{const s=mergeSettings({voice:'',audio:{outputVolume:70}});assert.equal(s.audio.bufferMs,120);assert.equal(s.audio.outputVolume,70);assert.equal(s.desktop.closeToTray,true);assert.equal(defaults.audio.outputVolume,85);});
+test('audio settings reject unsupported formats and out of range values',()=>{for(const patch of [{audio:{sampleRate:44100}},{audio:{outputVolume:500}},{audio:{inputGain:-1}},{audio:{speed:2}},{audio:{bufferMs:0}},{audio:{echoCancellation:'true'}},{agent:{timeoutMinutes:0}},{agent:{maxConcurrent:5}}])assert.throws(()=>validateSettings(defaults,patch));});
+test('settings validation is atomic and does not mutate current values',()=>{const before=mergeSettings();assert.throws(()=>validateSettings(before,{voice:'',audio:{outputVolume:1000}}));assert.equal(before.voice,defaults.voice);assert.equal(before.audio.outputVolume,85);const after=validateSettings(before,{audio:{sampleRate:24000,outputVolume:120},desktop:{alwaysOnTop:true}});assert.equal(after.audio.sampleRate,24000);assert.equal(after.audio.outputVolume,120);assert.equal(after.desktop.alwaysOnTop,true);assert.equal(before.desktop.alwaysOnTop,false);});

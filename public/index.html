@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>栖伴 QIBAN · 你的 AI 室友</title>
+  <link rel="icon" href="/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/room.css"><link rel="stylesheet" href="/agent.css">
+</head>
+<body>
+  <aside class="rail">
+    <a class="brand" href="/" aria-label="栖伴首页"><img src="/mark.svg" alt="栖伴"></a>
+    <div class="rail-line"></div>
+    <button class="rail-button active" id="room-nav" title="我们的房间" aria-label="房间"><span data-icon="home"></span></button>
+    <button class="rail-button" id="tasks-nav" title="一起完成的事" aria-label="任务"><span data-icon="layers"></span><i id="task-dot" hidden></i></button>
+    <button class="rail-button" id="memory-nav" title="记忆手账" aria-label="记忆"><span data-icon="book"></span></button>
+    <button class="rail-button" id="voices-nav" title="音色工坊" aria-label="音色工坊"><span data-icon="wave"></span></button><div class="rail-bottom"><button class="rail-button" id="settings-open" title="设置" aria-label="设置"><span data-icon="settings"></span></button><div class="you-avatar">你</div></div>
+  </aside>
+
+  <div class="shell">
+    <header class="topbar">
+      <div class="wordmark">栖伴 <span>QIBAN</span><small>你的 AI 室友</small></div>
+      <div class="top-actions"><button type="button" class="appearance-button setup-trigger" id="setup-open" hidden>设置语音</button><button class="appearance-button" id="appearance-open"><span data-icon="sun"></span>布置房间</button><div class="top-status"><span class="local-dot"></span> 本地空间 <span class="sep">/</span><time id="clock"></time></div></div>
+    </header>
+    <main>
+      <section class="room" aria-label="虚拟室友房间">
+        <div class="room-heading"><span class="eyebrow">A LITTLE PLACE TO CALL HOME</span><h1>一起待着，就很好。</h1><p id="room-subtitle">阳光刚好，你也在。慢慢说，我听着。</p></div>
+        <div class="room-meta"><span class="room-number">ROOM 01</span><span class="room-weather">✳ <span id="day-label">日光小屋</span></span></div>
+        <div class="mode-picker" aria-label="陪伴模式">
+          <button data-mode="company" class="selected"><span data-icon="coffee"></span>日常陪伴</button>
+          <button data-mode="focus"><span data-icon="focus"></span>安静专注</button>
+          <button data-mode="evening"><span data-icon="moon"></span>晚间回顾</button>
+        </div>
+        <div class="scene-tools"><button class="scene-tool" id="immersive-toggle" aria-pressed="false"><span data-icon="expand"></span><span id="immersive-label">沉浸陪伴</span></button><button class="scene-tool task-activity" id="task-activity" hidden>正在帮你做 <span id="task-activity-count">0</span> 件事</button></div>
+        <section class="focus-card" id="focus-card" hidden aria-label="专注计时"><div class="focus-card-top"><span>一小段专注时光</span><select id="focus-minutes" aria-label="专注时长"><option value="25">25 分钟</option><option value="45">45 分钟</option><option value="60">60 分钟</option></select></div><strong class="focus-time" id="focus-time" aria-live="off">25:00</strong><p id="focus-state">留一小段时间，做一件想做的事。</p><div class="focus-actions"><button id="focus-toggle">开始专注</button><button id="focus-reset">重置</button></div><div class="focus-track"><i id="focus-progress"></i></div></section>
+        <div class="room-scene" id="room-scene">
+          <div class="window"><div></div><div></div><div></div><div></div></div><div class="sunlight"></div>
+          <div class="wall-note"><span>take your time</span><small>慢慢来，我在这里。</small></div>
+          <div class="room-shelf"><span class="book book-a"></span><span class="book book-b"></span><span class="book book-c"></span><span class="pot"><i></i><i></i><i></i></span></div>
+          <div class="floor-line"></div><div class="rug"></div>
+          <div id="character-wrap"><canvas id="character"></canvas><img id="character-still" alt="" hidden><div id="character-loading">正在迎接你的室友<span>加载本地 Live2D 角色…</span></div></div>
+          <div class="character-label"><span class="spark">✦</span><span id="character-name">小栖</span><span class="character-state" id="character-state">在这里陪你</span></div>
+          <div class="speech" id="speech" hidden></div>
+          <div class="scene-caption"><span></span> 给平常的日子，留一点陪伴。</div>
+        </div>
+        <div class="preview-wrap" id="preview-wrap" hidden><video id="preview" autoplay muted playsinline></video><video id="preview-screen" autoplay muted playsinline hidden></video><span id="preview-label">画面已共享</span></div>
+        <div class="current-voice">声音 · <span id="current-voice-name">室友声音</span></div><div class="room-footer">
+          <div class="presence"><span class="presence-dot" id="presence-dot"></span><div><strong id="presence-title">先打个招呼吧</strong><small id="presence-detail">文字随时聊，语音也可以直接开始。</small></div><span class="live-indicator" id="live-indicator" hidden aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
+          <div class="media-controls"><button class="icon-button" id="mic-mute" title="麦克风静音" aria-label="麦克风静音"><span data-icon="mic"></span></button><button class="icon-button" id="speaker-mute" title="扬声器静音" aria-label="扬声器静音"><span data-icon="speaker"></span></button><button class="icon-button" id="camera" title="分享摄像头" aria-label="分享摄像头"><span data-icon="camera"></span></button><button class="icon-button" id="screen" title="分享屏幕" aria-label="分享屏幕"><span data-icon="screen"></span></button><button class="voice-button" id="voice"><span data-icon="mic"></span><span id="voice-label">开始语音陪伴</span></button></div>
+        </div>
+      </section>
+
+      <aside class="companion-panel">
+        <div class="panel-top"><div class="mini-avatar">栖</div><div><h2 id="panel-name">小栖</h2><p id="panel-state">认识你，是从一句话开始的。</p></div><button class="icon-button" id="clear-chat" title="清空本地聊天记录" aria-label="清空聊天"><span data-icon="more"></span></button></div>
+        <nav class="tabs"><button data-tab="chat" class="selected">语音记录</button><button data-tab="tasks">一起做事 <span id="task-count">0</span></button><button data-tab="memories">记忆手账</button></nav>
+        <section id="chat-panel" class="tab-panel">
+          <div class="messages" id="messages" aria-live="polite"><div class="welcome" id="welcome"><div class="welcome-mark">✦</div><h3>还没有语音记录</h3><p>点击「开始语音陪伴」，说出第一句话。</p></div></div>
+          <button class="jump-latest" id="jump-latest" hidden>↓ 回到最新消息</button><div class="typing" id="typing" hidden><span></span><span></span><span></span><small>小栖正在想怎么说…</small></div>
+          <div class="composer-area"><div class="task-routing" id="task-routing"><label for="task-project">交给哪个项目</label><select id="task-project"><option value="auto">自动识别项目</option><option value="new">＋ 独立新项目</option></select><p id="routing-hint">描述目标后，会显示将要使用的项目。</p><div id="routing-choices"></div></div><form id="composer"><textarea id="input" rows="2" maxlength="12000" placeholder="描述一件要交给 DSH 的任务…" aria-label="输入给 DSH 的任务"></textarea><button type="submit" class="send" id="send" aria-label="交给 DSH"><span data-icon="arrow"></span></button></form><p class="composer-note" id="composer-note">Enter 提交给 DSH · Shift + Enter 换行</p></div>
+        </section>
+        <section id="tasks-panel" class="tab-panel" hidden><div class="section-intro"><span class="eyebrow">DEEPSEEK HARNESS</span><h3>你说想法，我来帮忙。</h3><p>任务归属于项目，后续可以接着原文件修改。<br>同一个项目会按顺序执行，并保留版本。</p><div class="agent-connection" id="agent-connection-card" hidden><strong>连接 DeepSeek Harness</strong><p id="agent-connection-detail"></p><div><button class="outline-button" id="agent-connect">打开 DSH 设置</button><button class="text-button" id="agent-recheck">重新检测</button></div></div><div class="dsh-badge"><span></span>DSH 工作台 <small>本机执行</small></div><button class="outline-button" id="new-task"><span data-icon="plus"></span>交给室友一件事</button></div><div class="agent-projects"><div class="agent-toolbar"><select id="project-filter" aria-label="筛选项目"><option value="">全部项目</option></select><button class="outline-button" id="project-settings">项目设置</button><button class="icon-button" id="workspace-toggle" title="展开工作台" aria-label="展开工作台" aria-pressed="false">↗</button></div><p id="project-summary"></p><div class="project-list" id="project-list"></div></div><div id="jobs" class="jobs"></div></section>
+        <section id="memories-panel" class="tab-panel" hidden><div class="section-intro"><span class="eyebrow">THINGS TO REMEMBER</span><h3>关于你的小事。</h3><p>这里的记忆由你决定，随时可以删除。<br>保存的内容会用于后续聊天。</p></div><div style="padding:0 21px 18px"><label>检索之前的聊天<input id="history-query" maxlength="160" placeholder="输入关键词，留空查看近期记录"></label><button class="outline-button" id="history-search">检索聊天历史</button><div id="history-results" style="max-height:260px;overflow:auto;white-space:pre-wrap;font-size:12px;line-height:1.9;margin-top:12px"></div></div><form id="memory-form"><textarea id="memory-input" maxlength="600" rows="3" placeholder="例如：我喜欢被叫小王，最近在准备答辩。" aria-label="记忆内容"></textarea><button class="outline-button" type="submit"><span data-icon="plus"></span>记住这件事</button></form><div id="memories" class="memories"></div></section>
+      </aside>
+    </main>
+    <footer class="app-footer"><span>QIBAN / 栖伴</span><span id="connection-summary">语音陪伴 · 后台协作</span><span>一个可以一起待着的地方。</span></footer>
+  </div>
+  <dialog id="settings-dialog"><form id="settings-form"><div class="dialog-heading"><div><span class="eyebrow">MAKE YOURSELF AT HOME</span><h2>把这里变成你的空间。</h2></div><button class="icon-button" type="button" id="settings-close" aria-label="关闭设置"><span data-icon="close"></span></button></div><label>室友的名字<input id="setting-name" maxlength="20" autocomplete="off"></label><label>MOSS API Key <span id="key-status"></span><input id="setting-key" type="password" autocomplete="new-password" placeholder="留空保留现有密钥"></label><p class="field-note">通过 Windows 账户加密保存在本机，浏览器不会保存密钥。</p><label>室友的声音<select id="setting-voice"><option value="6c3152b1-1d4f-4e49-ade3-09f447712fec">暖暖 · 女声</option><option value="6cc93520-3207-4f7a-bca9-2d560b9c306b">沐沐 · 男声</option><option value="">MOSS 默认音色</option></select></label><div class="integration-card"><span data-icon="layers"></span><div><strong>DeepSeek Harness</strong><p id="harness-status">检测中…</p><small>连接官方 DSH 桌面端，任务文件保存在栖伴工作区。</small></div></div><div class="dialog-actions"><button type="button" class="text-button" id="remove-key">移除本地 Key</button><button type="submit" class="primary-button">保存设置</button></div><p class="field-note">声音修改在下次通话生效。角色来源及署名在「布置房间」中查看。</p></form></dialog>
+  <dialog id="voices-dialog"></dialog>
+  <dialog id="appearance-dialog" aria-labelledby="appearance-title"><div class="appearance-heading"><div><span class="eyebrow">MAKE YOURSELF AT HOME</span><h2 id="appearance-title">把日子，过成喜欢的样子。</h2></div><button id="appearance-close" class="icon-button" aria-label="关闭房间布置">✕</button></div><div id="avatar-picker"></div><div class="scene-options"><button class="scene-option" data-scene="auto" aria-pressed="true"><i></i><span>随陪伴模式变化<small>日常与专注为日光，晚间为夜景</small></span></button><button class="scene-option" data-scene="day" aria-pressed="false"><i></i><span>午后日光<small>木色、绿意，和慢下来的时间</small></span></button><button class="scene-option" data-scene="night" aria-pressed="false"><i></i><span>灯下夜话<small>窗外是夜色，屋里有一盏灯</small></span></button><button class="scene-option" data-scene="paper" aria-pressed="false"><i></i><span>留白时光<small>简单、安静，适合专注</small></span></button></div><label class="appearance-range">房间亮度<output id="scene-brightness-value">100%</output><input type="range" id="scene-brightness" min="80" max="115" step="5"></label><label class="appearance-range">室友大小<output id="character-size-value">100%</output><input type="range" id="character-size" min="80" max="115" step="5"></label><label class="appearance-toggle"><input type="checkbox" id="reduce-motion">减少界面动画</label></dialog>
+  <dialog id="project-dialog" aria-labelledby="project-dialog-title"><form id="project-form"><div class="appearance-heading"><div><span class="eyebrow">AGENT / PROJECT</span><h2 id="project-dialog-title">让每次修改，都接得上。</h2></div><button class="icon-button" type="button" id="project-close" aria-label="关闭项目设置">✕</button></div><label>项目名称<input id="project-name" maxlength="60" required></label><label>长期要求<textarea id="project-brief" rows="5" maxlength="4000" placeholder="例如：界面始终使用中文；保留原有数据；每次完成后检查主要流程。"></textarea></label><p class="field-note">下一轮 Agent 会读取这里的要求、项目现有文件和近期任务记录。</p><p class="project-path" id="project-path"></p><div class="settings-tools"><button type="button" class="outline-button" id="project-open-folder">打开项目文件夹</button><button type="button" class="text-button" id="project-archive">归档项目</button></div><button class="primary-button" type="submit">保存项目</button></form></dialog>
+  <dialog id="changes-dialog" aria-labelledby="changes-title"><div class="appearance-heading"><div><span class="eyebrow">PROJECT / CHANGES</span><h2 id="changes-title">这一轮的文件修改</h2></div><button class="icon-button" id="changes-close" aria-label="关闭修改对比">✕</button></div><select id="diff-file" aria-label="选择对比文件"></select><p id="diff-status" class="field-note"></p><div class="diff-columns"><section><h3>修改前</h3><pre id="diff-before"></pre></section><section><h3>修改后</h3><pre id="diff-after"></pre></section></div><footer><span>历史下载保留当时的文件；恢复前也会保存当前内容。</span><button class="outline-button" id="restore-version">恢复到此版本</button></footer></dialog>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <dialog id="setup-dialog" aria-labelledby="setup-title">
+    <header class="setup-header"><img src="/avatars/whale/icon.png" alt=""><div><p id="setup-step"></p><h2 id="setup-title"></h2></div></header>
+    <section id="setup-moss">
+      <p>连接 MOSS 后，室友才能听见你并开口说话。</p>
+      <ol><li>点下面的按钮，在浏览器注册或登录 MOSS。</li><li>点「创建 API Key」，复制完整密钥。官网只展示一次。</li><li>回到这里粘贴，点「验证并保存」。</li></ol>
+      <a class="outline-button setup-link" href="https://platform.moss.cn/app/api-keys/" target="_blank" rel="noopener">去 MOSS 官网获取 Key ↗</a>
+      <form id="setup-moss-form">
+        <label for="setup-moss-key">在这里粘贴 MOSS API Key</label>
+        <div class="setup-key-row"><input type="password" id="setup-moss-key" placeholder="sk-…" autocomplete="off" spellcheck="false" required><button type="button" id="setup-show-key" class="text-button" aria-pressed="false">显示</button></div>
+        <button id="setup-save-key" class="primary-button" type="submit">验证并保存</button>
+      </form>
+      <button type="button" id="setup-next" class="outline-button" hidden>继续设置 DeepSeek Harness</button>
+    </section>
+    <section id="setup-dsh" hidden>
+      <p>DeepSeek Harness 负责执行复杂任务。语音转写也会出现在它的桌面会话中。</p>
+      <ol><li>点「打开 DSH 桌面端」。如果还没装，先去官网安装。</li><li>在 DSH 欢迎页登录 DeepSeek；也可点「使用 API Key」，把 DeepSeek 的密钥粘贴到 <strong>DSH 窗口</strong>，点「保存并继续」。已有工作区时可到「设置 → 模型」配置。</li><li>看到 DSH 工作区后，回到这里点「我已配置，连接」。</li></ol>
+      <div class="setup-links">
+        <button type="button" id="setup-open-dsh" class="outline-button">打开 DSH 桌面端</button>
+        <a class="outline-button setup-link" href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">获取 DeepSeek Key ↗</a>
+        <a class="outline-button setup-link" id="setup-download-dsh" href="https://www.deepseek.com/harness/" target="_blank" rel="noopener">下载 DSH ↗</a>
+      </div>
+      <button type="button" id="setup-connect-dsh" class="primary-button">我已配置，连接</button>
+    </section>
+    <p id="setup-status" role="status" aria-live="polite"></p>
+    <footer class="setup-footer"><button type="button" id="setup-back" class="text-button">上一步</button><button type="button" id="setup-skip" class="text-button">稍后设置</button></footer>
+  </dialog>
+  <script src="/vendor/pixi.min.js"></script>
+  <script type="module" src="/app.js"></script>
+</body></html>

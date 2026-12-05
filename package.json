@@ -1,0 +1,23 @@
+{
+  "name": "qiban-roommate",
+  "version": "0.7.2",
+  "private": true,
+  "type": "module",
+  "description": "栖伴 · MOSS Live 虚拟室友与本地 DeepSeek Harness",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.mjs",
+    "desktop": "electron .",
+    "dist": "electron-builder --win --publish never"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "electron": "45.2.1",
+    "electron-builder": "26.18.0"
+  },
+  "main": "desktop/main.mjs",
+  "author": "Qiban",
+  "license": "MIT"
+}

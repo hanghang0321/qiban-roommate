@@ -1,0 +1,52 @@
+appId: cn.qiban.roommate
+productName: 栖伴
+asar: true
+compression: normal
+electronDist: node_modules/electron/dist
+directories:
+  output: dist
+  buildResources: build
+files:
+  - server.mjs
+  - lib/**
+  - public/**
+  - desktop/**
+  - build/icon.png
+  - package.json
+  - THIRD_PARTY.md
+  - LICENSE
+  - "!public/character/**"
+  - "!public/vendor/live2d.min.js"
+  - "!public/vendor/live2dcubismcore.min.js"
+  - "!public/vendor/index.min.js"
+extraResources:
+  - from: desktop
+    to: dsh-integration
+    filter:
+      - setup-dsh.ps1
+      - dsh-bridge.mjs
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+  signAndEditExecutable: true
+nsis:
+  include: build/installer.nsh
+  installerLanguages: [zh_CN]
+  language: "2052"
+  differentialPackage: false
+  useZip: true
+  packElevateHelper: false
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: 栖伴
+  artifactName: Qiban-Setup-${version}.exe
+  deleteAppDataOnUninstall: false
+portable:
+  useZip: true
+  artifactName: Qiban-Portable-${version}.exe
