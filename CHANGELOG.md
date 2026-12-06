@@ -10,6 +10,11 @@
 ### 许可 · Licensing
 - Cubism Core © Live2D Inc.，按 Live2D 专有软件许可作为 “Redistributable Code” 原样分发，不属于栖伴的 MIT 许可。「布置房间」、README、THIRD_PARTY 和安装目录的 `resources/live2d/NOTICE.md` 都写明了署名和协议链接，并说明营收或规模较大的发布者可能需要 Live2D 出版许可。
 
+### 验证 · Verified
+- 在干净的数据目录里运行打包后的应用（不依赖 N.E.K.O 或手动导入的 Core）：三位室友都以 Live2D 渲染（Cubism Core 5.1），播放语音时 `ParamMouthOpenY` 随音量在 0 到 1 之间开合，播放结束后闭合。真实 MOSS 语音链路需要凭据，未实测（not verified live）。
+
+截图见 `docs/screenshots/0.7.7/`。
+
 ## 0.7.6 · 2026-12-06
 
 ### 大肥鱼 · DeepSeek-chan
