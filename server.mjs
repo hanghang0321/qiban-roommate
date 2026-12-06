@@ -219,6 +219,7 @@ server.on('error', err => { console.error(err.code === 'EADDRINUSE' ? `端口 ${
 export function shutdown(){clearInterval(agentWatch);live?.close();harness.close();for(const c of clients)c.close();wsServer.close();server.close();}
 export function runningCount(){return harness.running.size+harness.pending.size;}
 export function importAvatar(type,file){return type==='core'?avatars.importCore(file):avatars.importChan(file);}
+export function downloadAvatar(options){return avatars.downloadChan(options);}
 process.on('SIGINT',()=>{shutdown();setTimeout(()=>process.exit(0),1500).unref();});process.on('SIGTERM',()=>{shutdown();setTimeout(()=>process.exit(0),1500).unref();});
 
 export function projectFolder(id){const p=harness.projects.get(id);if(!p)throw new Error('项目不存在');return harness.projects.safeRoot(p.workspace);}

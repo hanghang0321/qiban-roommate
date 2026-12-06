@@ -36,12 +36,12 @@ const profiles={
     listening:{face:{smile:.25,brow:.15}},
     speaking:{face:{smile:.3}},
     thinking:{expression:'圈圈眼',face:{brow:-.25}},
-    happy:{expression:['爱心眼','><'],motion:'默认手切举手',face:{smile:.9}},
+    happy:{expression:['爱心眼','＞＜'],motion:'默认手切举手',face:{smile:.9}},
     shy:{expression:'脸红',face:{smile:.5}},
     sad:{expression:'流泪',face:{smile:-.5,brow:-.4}},
     surprised:{expression:'流冷汗',face:{brow:.6}},
     angry:{expression:'黑脸',face:{smile:-.4,brow:-.6}},
-    poke:{expression:['><','兔牙'],motion:'竖手指切出来动画',face:{smile:.6}}
+    poke:{expression:['＞＜','兔牙'],motion:'竖手指切出来动画',face:{smile:.6}}
   }}
 };
 // Short reply sentiment, so a happy or sorry sentence shows on the face.
@@ -55,6 +55,56 @@ const sentiments=[
 ];
 const pick=value=>Array.isArray(value)?value[Math.floor(Math.random()*value.length)]:value;
 const PRIORITY={idle:1,normal:2,force:3};
+
+// The bundled Cubism 4 renderer predates per-drawable multiply and screen
+// colours (Cubism 4.2+). Models that rely on them, such as 大肥鱼's nose
+// highlight (multiply 0,0,0 + screen ~1,0.96,0.96), drew those meshes as
+// solid black. This adds both colours to the renderer's draw shaders and
+// feeds each drawable's values right before it is drawn. The mask-setup
+// shader only reads alpha and is left alone.
+const COLOR_GLSL='uniform vec4 u_multiplyColor;uniform vec4 u_screenColor;'+
+  'vec4 qbColor(vec4 t){vec3 c=t.rgb*u_multiplyColor.rgb;c=c+u_screenColor.rgb*t.a-c*u_screenColor.rgb;return vec4(c,t.a);}';
+const DRAW_TEXEL=/texture2D\(s_texture0\s*,\s*v_texCoord\)\s*\*\s*u_baseColor/;
+function patchDrawableColors(gl){
+  if(gl.__qibanColors)return;gl.__qibanColors=true;
+  const source=gl.shaderSource.bind(gl);
+  gl.shaderSource=(shader,text)=>{
+    if(DRAW_TEXEL.test(text)){
+      text=text.replace('precision mediump float;','precision mediump float;'+COLOR_GLSL)
+        .replace(new RegExp(DRAW_TEXEL.source,'g'),'qbColor(texture2D(s_texture0, v_texCoord)) * u_baseColor');
+    }
+    return source(shader,text);
+  };
+  const locations=new WeakMap();let program=null;
+  const use=gl.useProgram.bind(gl);gl.useProgram=p=>{program=p;return use(p);};
+  const draw=gl.drawElements.bind(gl);
+  gl.drawElements=(...args)=>{
+    if(program){
+      let loc=locations.get(program);
+      if(!loc){loc={m:gl.getUniformLocation(program,'u_multiplyColor'),s:gl.getUniformLocation(program,'u_screenColor')};locations.set(program,loc);}
+      if(loc.m){
+        const c=patchDrawableColors.current;
+        if(c)gl.uniform4f(loc.m,c.m[0],c.m[1],c.m[2],1),gl.uniform4f(loc.s,c.s[0],c.s[1],c.s[2],1);
+        else gl.uniform4f(loc.m,1,1,1,1),gl.uniform4f(loc.s,0,0,0,1);
+      }
+    }
+    return draw(...args);
+  };
+}
+// The renderer looks up each drawable's texture right before drawing it,
+// which tells us whose colours to use for the next draw call.
+function trackDrawableColors(model){
+  const core=model.internalModel.coreModel,drawables=core._model?.drawables;
+  if(!drawables?.multiplyColors||core.__qibanColors)return;core.__qibanColors=true;
+  const lookup=core.getDrawableTextureIndices.bind(core);
+  core.getDrawableTextureIndices=index=>{
+    const i=index*4,m=drawables.multiplyColors,s=drawables.screenColors;
+    patchDrawableColors.current={m:[m[i],m[i+1],m[i+2]],s:[s[i],s[i+1],s[i+2]]};
+    return lookup(index);
+  };
+  const render=model.internalModel.draw?.bind(model.internalModel);
+  if(render)model.internalModel.draw=(...args)=>{try{return render(...args);}finally{patchDrawableColors.current=null;}};
+}
 
 export class Character {
   constructor(){
@@ -75,7 +125,12 @@ export class Character {
     if(!window.Live2DCubismCore)await loadScript('/avatar-local/core.js');
     if(!window.PIXI.live2d)await loadScript('/vendor/cubism4.min.js');
     this.canvas=document.getElementById('character');
-    this.app=new window.PIXI.Application({view:this.canvas,resizeTo:this.wrap,backgroundAlpha:0,antialias:true,resolution:Math.min(devicePixelRatio,2),autoDensity:true});
+    this.app=new window.PIXI.Application({view:this.canvas,resizeTo:this.wrap,backgroundAlpha:0,antialias:true,resolution:Math.min(Math.max(devicePixelRatio,2),3),autoDensity:true});
+    // Supersample on 1x screens and draw the textures with mipmaps so the
+    // roommate stays crisp when the 4096px atlases are scaled down.
+    window.PIXI.settings.MIPMAP_TEXTURES=window.PIXI.MIPMAP_MODES.ON;
+    window.PIXI.settings.ANISOTROPIC_LEVEL=8;
+    patchDrawableColors(this.app.renderer.gl);
     const relayout=()=>{this.app.resize();this.layout();};
     this.observer=new ResizeObserver(relayout);
     this.observer.observe(this.wrap);
@@ -133,6 +188,12 @@ export class Character {
       const model=await window.PIXI.live2d.Live2DModel.from(source,{autoInteract:false,idleMotionGroup:this.profile.idle});
       if(revision!==this.revision){model.destroy({children:true});return;}
       this.model=model;model.alpha=0;
+      trackDrawableColors(model);
+      // Masks share one buffer split into up to 64 cells; at the default
+      // 256px each cell is 64px, which blurs clipped edges. Set it before
+      // the first draw, while the mask texture is not allocated yet.
+      const clipping=model.internalModel.renderer?._clippingManager;
+      if(clipping&&!clipping._maskTexture)clipping._clippingMaskBufferSize=2048;
       this.app.stage.addChild(model);model.anchor.set(0,0);
       this.expressions=new Set((model.internalModel.settings.expressions||[]).map(e=>e.Name||e.name));
       this.motions=new Set(Object.keys(model.internalModel.settings.motions||{}));
@@ -209,6 +270,11 @@ export class Character {
     model.scale.set(scale);
     model.position.set(left+(width-b.width*scale)/2-b.x*scale,bottom-(b.y+b.height)*scale);
     this.wrap.style.setProperty('--model-top',Math.max(0,bottom-b.height*scale)+'px');
+    // A soft contact shadow under the feet so the roommate stands on the floor.
+    const feet=model.position.x+(b.x+b.width/2)*scale;
+    this.wrap.style.setProperty('--feet-x',Math.round(feet)+'px');
+    this.wrap.style.setProperty('--feet-y',Math.round(bottom)+'px');
+    this.wrap.style.setProperty('--feet-w',Math.round(Math.min(b.width*scale*.62,width*.5))+'px');
   }
   look(x,y){
     if(!this.model||document.body.classList.contains('reduce-motion'))return;

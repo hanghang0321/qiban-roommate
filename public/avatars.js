@@ -22,6 +22,62 @@ export function createAvatarPicker({character,persist,toast}){
     if(kind==='chan'){await persist({room:{avatar:'chan'}});update(result,'chan');}
     else update(result,selected,true);
   }
+  // 大肥鱼's author does not allow re-uploading the model, so it is fetched
+  // from the author's own GitHub repository on the user's click and kept on
+  // this computer. Manual import stays available as a fallback.
+  let downloading=false,progress=null,failed='';
+  const mb=bytes=>(bytes/1048576).toFixed(1);
+  function paintProgress(){
+    const box=root.querySelector('.chan-progress');if(!box||!progress)return;
+    const ratio=progress.total?Math.min(1,progress.done/progress.total):0;
+    box.querySelector('i').style.width=(progress.phase==='download'?ratio*100:100)+'%';
+    box.querySelector('span').textContent=progress.phase==='install'?'正在校验并导入…':progress.phase==='done'?'完成':
+      progress.total?'正在从作者仓库下载 '+mb(progress.done)+' / '+mb(progress.total)+' MB':'正在连接作者仓库…';
+  }
+  async function download(){
+    if(!window.qibanDesktop?.downloadAvatar)return install('chan');
+    if(downloading)return;
+    downloading=true;failed='';progress={phase:'download',done:0,total:0};render();
+    const off=window.qibanDesktop.onAvatarProgress(value=>{progress=value;paintProgress();});
+    try{
+      const result=await window.qibanDesktop.downloadAvatar();
+      downloading=false;off();
+      await persist({room:{avatar:'chan'}});update(result,'chan');
+      toast('大肥鱼已从作者仓库下载并导入。');
+    }catch(error){
+      downloading=false;off();
+      failed=String(error.message||error).replace(/^Error invoking remote method '[^']+': (Error: )?/,'');
+      render();
+    }
+  }
+  function chanPanel(avatar){
+    const panel=document.createElement('div');panel.className='avatar-import';
+    const manual=()=>{
+      const more=document.createElement('details');more.className='chan-manual';
+      const summary=document.createElement('summary');summary.textContent='手动导入';
+      const list=document.createElement('ol');
+      for(const text of ['打开作者仓库，点 Code → Download ZIP','解压下载的压缩包','点下面的按钮，选择其中的 大肥鱼.model3.json'])list.append(Object.assign(document.createElement('li'),{textContent:text}));
+      more.append(summary,list,link('打开作者仓库',avatar.source),button('选择 大肥鱼.model3.json',()=>install('chan')));
+      if(failed)more.open=true;
+      return more;
+    };
+    if(downloading){
+      const box=document.createElement('div');box.className='chan-progress';
+      box.append(Object.assign(document.createElement('b'),{}),Object.assign(document.createElement('span'),{textContent:'正在连接作者仓库…'}));
+      box.firstChild.append(document.createElement('i'));
+      panel.append(box);requestAnimationFrame(paintProgress);
+      return panel;
+    }
+    const note=document.createElement('small');
+    if(!avatar.model)note.textContent='点一下即可从作者的 GitHub 仓库下载（约 62 MB）并导入，文件只保存在这台电脑上。栖伴不转载模型文件。';
+    else note.textContent=avatar.expressions?.length?'已导入 · 表情 '+avatar.expressions.length+' 个':'已导入，但缺少表情和动作。重新下载即可启用。';
+    panel.append(note);
+    if(failed)panel.append(Object.assign(document.createElement('p'),{className:'chan-error',textContent:failed+' 可以重试，或在下方手动导入。'}));
+    const main=button(!avatar.model?'一键下载大肥鱼':avatar.expressions?.length?'重新下载':'下载表情和动作',download);
+    main.className=!avatar.model||!avatar.expressions?.length?'chan-download':'outline-button';
+    panel.append(main,manual());
+    return panel;
+  }
   function render(){
     root.replaceChildren();
     const header=document.createElement('h3');header.textContent='选择室友';
@@ -29,12 +85,12 @@ export function createAvatarPicker({character,persist,toast}){
     root.append(header,grid);
     for(const avatar of catalog.items){
       const card=document.createElement('section');card.className='avatar-card';
-      const pick=button(avatar.name,()=>avatar.model?choose(avatar.id):install('chan'));
+      const pick=button(avatar.name,()=>avatar.model?choose(avatar.id):download());
       pick.className='avatar-choice';pick.setAttribute('aria-pressed',String(selected===avatar.id&&!!avatar.model));
       pick.disabled=!avatar.model&&!window.qibanDesktop;
       const img=document.createElement('img');img.alt='';img.src=avatar.preview||'/mark.svg';
       const status=document.createElement('small');
-      status.textContent=avatar.model?(selected===avatar.id?'当前室友':avatar.description):'需要从作者仓库导入，见下方步骤';
+      status.textContent=avatar.model?(selected===avatar.id?'当前室友':avatar.description):'点一下从作者仓库下载';
       pick.prepend(img);pick.append(status);
       const credit=document.createElement('p');credit.textContent=avatar.credit;
       const trait=document.createElement('p');trait.className='avatar-trait';trait.textContent=avatar.trait;
@@ -42,20 +98,7 @@ export function createAvatarPicker({character,persist,toast}){
       references.append(link('作者来源',avatar.source),link(avatar.license,avatar.licenseURL));
       if(avatar.notice!==avatar.licenseURL){const notice=link('完整署名',avatar.notice);if(avatar.notice.startsWith('/'))notice.download='';references.append(notice);}
       card.append(pick,trait,credit,references);
-      // DeepSeek-chan's author does not allow redistributing the model, so it
-      // is imported from the user's own download. Spell out the three steps.
-      if(avatar.id==='chan'&&window.qibanDesktop){
-        const steps=document.createElement('div');steps.className='avatar-import';
-        if(!avatar.model){
-          const list=document.createElement('ol');
-          for(const text of ['打开作者仓库，点 Code → Download ZIP','解压下载的压缩包','点下面的按钮，选择其中的 大肥鱼.model3.json'])list.append(Object.assign(document.createElement('li'),{textContent:text}));
-          steps.append(list,link('打开作者仓库',avatar.source),button('导入大肥鱼',()=>install('chan')));
-        }else{
-          const hint=document.createElement('small');hint.textContent=avatar.expressions?.length?'已导入，表情 '+avatar.expressions.length+' 个':'已导入。作者包里如有 Exp3 / Animation 文件夹，重新导入即可启用表情和动作。';
-          steps.append(hint,button('重新导入',()=>install('chan')));
-        }
-        card.append(steps);
-      }
+      if(avatar.id==='chan'&&window.qibanDesktop)card.append(chanPanel(avatar));
       grid.append(card);
     }
     if(!catalog.core){

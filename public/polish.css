@@ -125,3 +125,43 @@ body.immersive .room-scene{--stage-l:10%;--stage-r:10%;--stage-t:6%}
 .avatar-import ol{margin:0;padding-left:18px;width:100%;line-height:1.7}
 .avatar-import small{flex:1 1 160px;line-height:1.6}
 .avatar-import .outline-button{height:28px;padding:0 12px;font-size:12px}
+.chan-download{height:32px;padding:0 16px;border-radius:16px;background:var(--qb-green);color:#fffef0;font-size:12.5px;font-weight:600;letter-spacing:.3px;box-shadow:0 3px 10px #2f523c26}
+.chan-download:hover{background:var(--qb-green-deep)}
+.chan-progress{width:100%;display:flex;flex-direction:column;gap:6px}
+.chan-progress b{display:block;height:6px;border-radius:3px;background:#dfe7d8;overflow:hidden}
+.chan-progress i{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,var(--qb-green),#7fa57f);transition:width .2s}
+.chan-progress span{font-size:11.5px;color:#4b5c43}
+.chan-error{width:100%;margin:0;padding:7px 9px;border-radius:8px;background:#f6e2d8;color:#8f4528;font-size:11.5px;line-height:1.6}
+.chan-manual{width:100%;font-size:11.5px}
+.chan-manual summary{cursor:pointer;color:#6f7d61;padding:2px 0}
+.chan-manual a{margin-right:10px}
+.chan-manual .outline-button{margin-top:6px}
+
+/* ---------- 0.7.6 polish ---------- */
+/* contact shadow under the roommate's feet */
+#character{position:relative;z-index:1}
+#character-wrap::before{content:'';position:absolute;z-index:0;left:calc(var(--feet-x,50%) - var(--feet-w,180px)/2);top:calc(var(--feet-y,90%) - 20px);width:var(--feet-w,180px);height:34px;border-radius:50%;background:radial-gradient(closest-side,#2e1f1270,#2e1f1236 50%,#2e1f1200);pointer-events:none;opacity:0;transition:opacity .4s}
+#character-wrap[data-render="live2d"]::before{opacity:1}
+body[data-scene="night"] #character-wrap::before{background:radial-gradient(closest-side,#0b0f1266,#0b0f1226 55%,#0b0f1200)}
+/* the footer reads as a soft glass shelf */
+.room-footer{background:linear-gradient(180deg,#fbfbf4e6,#f4f5ebee);border-top:1px solid #e3e7d8;box-shadow:0 -10px 30px #4a553a0d}
+body[data-scene="night"] .room-footer{background:linear-gradient(180deg,#f5f3ebe6,#efede4f0)}
+/* top pills: one height, gentle hover */
+.appearance-button{height:36px;display:inline-flex;align-items:center;gap:6px;border-radius:18px;transition:background .2s,box-shadow .2s,transform .15s}
+.appearance-button:hover{transform:translateY(-1px);box-shadow:0 4px 12px #4a553a14}
+/* mode picker: a touch more contrast for the selected mode */
+.mode-picker{backdrop-filter:blur(10px);box-shadow:0 4px 18px #4a553a12}
+.mode-picker button{transition:background .2s,color .2s}
+/* side panel: calmer header, clearer active tab */
+.companion-panel{background:linear-gradient(180deg,#fdfcf8,#fbfaf4)}
+.tabs>button{transition:color .2s}
+.tabs>button:hover{color:#52694d}
+.tabs>button.selected{font-weight:600}
+.tabs>button.selected:after{height:3px;border-radius:2px;background:var(--qb-green)}
+.welcome-mark{display:inline-grid;place-items:center;width:58px;height:58px;border-radius:18px;background:#eef3e8;box-shadow:inset 0 0 0 1px #dfe7d6;color:#6f8a63}
+/* roommate cards in 布置房间 */
+.avatar-card{transition:box-shadow .2s,border-color .2s,transform .15s;background:linear-gradient(180deg,#fbfcf6,#f5f8ef)}
+.avatar-card:hover{border-color:#c7d6bb;box-shadow:0 8px 22px #3f5a3a14;transform:translateY(-1px)}
+.avatar-card:has(.avatar-choice[aria-pressed="true"]){border-color:#8aa77c;box-shadow:0 0 0 2px #8aa77c33}
+.avatar-choice img{border-radius:10px;background:radial-gradient(ellipse at 50% 70%,#ffffff,#eef3e6)}
+@media (prefers-reduced-motion:reduce){.avatar-card,.appearance-button{transition:none}.avatar-card:hover,.appearance-button:hover{transform:none}}
