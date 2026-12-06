@@ -1,4 +1,4 @@
-import {app,BrowserWindow,Menu,Tray,nativeImage,ipcMain,shell,session,dialog,desktopCapturer} from 'electron';
+import {app,BrowserWindow,Menu,Tray,nativeImage,ipcMain,shell,session,dialog,desktopCapturer,net} from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -60,6 +60,16 @@ if(locked)app.whenReady().then(async()=>{
     const core=type==='core';
     const result=await dialog.showOpenDialog(win,{title:core?'选择官方 live2dcubismcore.min.js':'选择作者包中的 大肥鱼.model3.json',properties:['openFile'],filters:[{name:core?'Cubism Core':'Live2D 模型',extensions:[core?'js':'json']}]});
     return result.canceled?null:backend.importAvatar(type,result.filePaths[0]);
+  });
+  // 大肥鱼 one-click install: downloaded from the author's GitHub on the
+  // user's click through Electron's network stack (system proxy applies).
+  ipcMain.handle('desktop:download-avatar',async()=>{
+    let last=0;
+    return backend.downloadAvatar({fetch:(url,options)=>net.fetch(url,options),onProgress:progress=>{
+      const now=Date.now();
+      if(progress.phase==='download'&&now-last<150)return;
+      last=now;win?.webContents.send('desktop:avatar-progress',progress);
+    }});
   });
   ipcMain.handle('desktop:quit',quit);
   await win.loadURL(origin);
