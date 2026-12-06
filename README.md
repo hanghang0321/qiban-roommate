@@ -28,7 +28,7 @@
 1. **启动栖伴。** 在 Windows 上运行安装包，或按下面的源码步骤启动。
 2. **让室友开口。** 在 MOSS 官网登录并创建 API Key，回到栖伴粘贴并验证。Windows 使用 DPAPI 加密保存。 [MOSS 密钥管理](https://platform.moss.cn/app/api-keys/)
 3. **连接任务助手。** 打开官方 DeepSeek Harness Desktop，用账号登录，或把 DeepSeek Key 粘贴到 DSH 的欢迎页或「设置 → 模型」。回到栖伴点击「我已配置，连接」。两项配置都可跳过，之后可从房间顶部补配。 [DSH 官网](https://www.deepseek.com/harness/) · [DeepSeek 密钥管理](https://platform.deepseek.com/api_keys)
-4. **选个室友。** 打开「布置房间」。鲸鱼娘和粉樱随源码提供，动画与口型需要本机的官方 Cubism Core。大肥鱼须从作者仓库下载后导入。 [Cubism SDK for Web](https://www.live2d.com/en/sdk/download/web/) · [大肥鱼作者仓库](https://github.com/YJackie-Li/DeepSeek-chan)
+4. **选个室友。** 打开「布置房间」。鲸鱼娘和粉樱随源码提供，动画与口型需要本机的官方 Cubism Core。大肥鱼在「布置房间」里点「一键下载大肥鱼」，栖伴会从作者的 GitHub 仓库下载并导入（约 62 MB，只保存在本机）；下载不了时也可以手动导入。 [Cubism SDK for Web](https://www.live2d.com/en/sdk/download/web/) · [大肥鱼作者仓库](https://github.com/YJackie-Li/DeepSeek-chan)
 
 ---
 
@@ -45,7 +45,7 @@ Qiban is a Windows desktop voice roommate. Speak naturally, pause, or interrupt 
 1. **Start Qiban.** Run the Windows installer or follow the source instructions below.
 2. **Set up voice.** Sign in to MOSS, create an API key, then paste and verify it in Qiban. Your Windows account protects the saved key with DPAPI. [MOSS API Keys](https://platform.moss.cn/app/api-keys/)
 3. **Connect your task assistant.** Sign in to DeepSeek Harness Desktop, or enter a DeepSeek API key on its welcome screen or under Settings → Models. Return to Qiban to connect. You can skip either setup step and return to it from the room. [DSH Desktop](https://www.deepseek.com/harness/) · [DeepSeek API Keys](https://platform.deepseek.com/api_keys)
-4. **Pick a roommate.** Open the room settings. Mingyue and Pink Sakura ship with the source. Animation and lip sync use the official Cubism Core on your computer. Download DeepSeek-chan from the creator and import it locally. [Cubism SDK for Web](https://www.live2d.com/en/sdk/download/web/) · [DeepSeek-chan](https://github.com/YJackie-Li/DeepSeek-chan)
+4. **Pick a roommate.** Open the room settings. Mingyue and Pink Sakura ship with the source. Animation and lip sync use the official Cubism Core on your computer. For DeepSeek-chan, click "一键下载大肥鱼": Qiban fetches it from the creator's GitHub repository (about 62 MB, kept on your computer only). Manual import is still available as a fallback. [Cubism SDK for Web](https://www.live2d.com/en/sdk/download/web/) · [DeepSeek-chan](https://github.com/YJackie-Li/DeepSeek-chan)
 
 ## 认识室友 · Meet the roommates
 
@@ -53,9 +53,9 @@ Qiban is a Windows desktop voice roommate. Speak naturally, pause, or interrupt 
 
 | 🐋 溟月 · Mingyue | 🌸 粉樱 · Pink Sakura | 🫧 大肥鱼 · DeepSeek-chan |
 | :---: | :---: | :---: |
-| <img width="280" src="docs/media/mingyue.webp" alt="溟月在日光房间里，手边有一杯甜点 · Mingyue in the sunlit room"> | <img width="280" src="docs/media/pink-sakura.webp" alt="粉樱身穿浅粉色衣裙 · Pink Sakura in the Qiban room"> | <img width="280" src="docs/media/deepseek-chan.webp" alt="本地导入的大肥鱼有深蓝长发和鲸尾 · A locally imported DeepSeek-chan"> |
+| <img width="280" src="docs/media/mingyue.webp" alt="溟月在日光房间里，手边有一杯甜点 · Mingyue in the sunlit room"> | <img width="280" src="docs/media/pink-sakura.webp" alt="粉樱身穿浅粉色衣裙 · Pink Sakura in the Qiban room"> | <img width="280" src="docs/media/deepseek-chan.webp" alt="大肥鱼有深蓝长发和鲸尾 · DeepSeek-chan, downloaded from the creator"> |
 | 沉稳体贴，适合安静陪伴<br>Gentle and attentive | 明快好奇，适合聊灵感<br>Bright and curious | 软萌幽默，适合轻松闲聊<br>Playful and relaxed |
-| [角色出处 · Source](https://github.com/Andersen216/dsh-whale-girl-live2d) | [角色出处 · Source](https://github.com/Ariakage/live2d-agent-kit/tree/main/examples/pink-sakura/runtime) | [本地导入 · Local import](https://github.com/YJackie-Li/DeepSeek-chan) |
+| [角色出处 · Source](https://github.com/Andersen216/dsh-whale-girl-live2d) | [角色出处 · Source](https://github.com/Ariakage/live2d-agent-kit/tree/main/examples/pink-sakura/runtime) | [作者仓库 · Creator's repository](https://github.com/YJackie-Li/DeepSeek-chan) |
 
 </div>
 
