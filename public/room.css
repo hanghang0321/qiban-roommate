@@ -37,7 +37,10 @@ body.immersive main{grid-template-columns:1fr}body.immersive .companion-panel{di
 .avatar-card p{margin:7px 4px;font-size:11px;color:#4e6249;line-height:1.55;overflow-wrap:anywhere}
 .avatar-references{display:flex;flex-wrap:wrap;gap:2px 7px;margin:6px 4px;font-size:10px}
 .avatar-references a,.avatar-sdk a{color:#345e38;text-decoration:underline;text-underline-offset:2px}
-.avatar-sdk{font-size:11px;color:#4e6249;margin-top:9px}
+.avatar-sdk,.avatar-core-notice{font-size:11px;color:#4e6249;margin-top:9px}
+.avatar-core-notice{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;opacity:.85}
+.avatar-core-notice p{margin:0;flex-basis:100%}
+.avatar-core-notice a{color:#345e38;text-decoration:underline;text-underline-offset:2px}
 .avatar-sdk .outline-button{margin-left:8px}
 @media(max-width:480px){.avatar-grid{grid-template-columns:1fr}.avatar-choice img{height:84px}}
 #setup-dialog{width:535px;padding:28px}

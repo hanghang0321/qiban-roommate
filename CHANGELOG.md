@@ -1,5 +1,15 @@
 # 更新记录 · Changelog
 
+## 0.7.7 · 2026-12-06
+
+### 口型与动作 · Lip sync
+- **安装版和便携版内置 Live2D Cubism Core。** 打开栖伴，三位室友就有动作、表情和跟随语音的口型，不再需要先导入 Core 文件。
+- Core 在打包时从 Live2D 官方地址下载，校验固定的 SHA-256 后放进安装包；校验不通过时打包会中止。源码仓库不包含此文件。
+- 载入顺序：内置 Core 优先；手动选择的文件和本机 N.E.K.O 中的副本作为后备。
+
+### 许可 · Licensing
+- Cubism Core © Live2D Inc.，按 Live2D 专有软件许可作为 “Redistributable Code” 原样分发，不属于栖伴的 MIT 许可。「布置房间」、README、THIRD_PARTY 和安装目录的 `resources/live2d/NOTICE.md` 都写明了署名和协议链接，并说明营收或规模较大的发布者可能需要 Live2D 出版许可。
+
 ## 0.7.6 · 2026-12-06
 
 ### 大肥鱼 · DeepSeek-chan

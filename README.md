@@ -28,7 +28,7 @@
 1. **启动栖伴。** 在 Windows 上运行安装包，或按下面的源码步骤启动。
 2. **让室友开口。** 在 MOSS 官网登录并创建 API Key，回到栖伴粘贴并验证。Windows 使用 DPAPI 加密保存。 [MOSS 密钥管理](https://platform.moss.cn/app/api-keys/)
 3. **连接任务助手。** 打开官方 DeepSeek Harness Desktop，用账号登录，或把 DeepSeek Key 粘贴到 DSH 的欢迎页或「设置 → 模型」。回到栖伴点击「我已配置，连接」。两项配置都可跳过，之后可从房间顶部补配。 [DSH 官网](https://www.deepseek.com/harness/) · [DeepSeek 密钥管理](https://platform.deepseek.com/api_keys)
-4. **选个室友。** 打开「布置房间」。鲸鱼娘和粉樱随源码提供，动画与口型需要本机的官方 Cubism Core。大肥鱼在「布置房间」里点「一键下载大肥鱼」，栖伴会从作者的 GitHub 仓库下载并导入（约 62 MB，只保存在本机）；下载不了时也可以手动导入。 [Cubism SDK for Web](https://www.live2d.com/en/sdk/download/web/) · [大肥鱼作者仓库](https://github.com/YJackie-Li/DeepSeek-chan)
+4. **选个室友。** 打开「布置房间」。鲸鱼娘和粉樱随安装包提供。安装版和便携版已内置 Live2D 官方 Cubism Core，打开就有动作和口型，不用再导入。大肥鱼在「布置房间」里点「一键下载大肥鱼」，栖伴会从作者的 GitHub 仓库下载并导入（约 62 MB，只保存在本机）；下载不了时也可以手动导入。 [Cubism SDK for Web](https://www.live2d.com/en/sdk/download/web/) · [大肥鱼作者仓库](https://github.com/YJackie-Li/DeepSeek-chan)
 
 ---
 
@@ -45,7 +45,7 @@ Qiban is a Windows desktop voice roommate. Speak naturally, pause, or interrupt 
 1. **Start Qiban.** Run the Windows installer or follow the source instructions below.
 2. **Set up voice.** Sign in to MOSS, create an API key, then paste and verify it in Qiban. Your Windows account protects the saved key with DPAPI. [MOSS API Keys](https://platform.moss.cn/app/api-keys/)
 3. **Connect your task assistant.** Sign in to DeepSeek Harness Desktop, or enter a DeepSeek API key on its welcome screen or under Settings → Models. Return to Qiban to connect. You can skip either setup step and return to it from the room. [DSH Desktop](https://www.deepseek.com/harness/) · [DeepSeek API Keys](https://platform.deepseek.com/api_keys)
-4. **Pick a roommate.** Open the room settings. Mingyue and Pink Sakura ship with the source. Animation and lip sync use the official Cubism Core on your computer. For DeepSeek-chan, click "一键下载大肥鱼": Qiban fetches it from the creator's GitHub repository (about 62 MB, kept on your computer only). Manual import is still available as a fallback. [Cubism SDK for Web](https://www.live2d.com/en/sdk/download/web/) · [DeepSeek-chan](https://github.com/YJackie-Li/DeepSeek-chan)
+4. **Pick a roommate.** Open the room settings. Mingyue and Pink Sakura ship with the app. The Setup and Portable builds include the official Live2D Cubism Core, so motion and lip sync work on first launch with no import step. For DeepSeek-chan, click "一键下载大肥鱼": Qiban fetches it from the creator's GitHub repository (about 62 MB, kept on your computer only). Manual import is still available as a fallback. [Cubism SDK for Web](https://www.live2d.com/en/sdk/download/web/) · [DeepSeek-chan](https://github.com/YJackie-Li/DeepSeek-chan)
 
 ## 认识室友 · Meet the roommates
 
@@ -83,5 +83,5 @@ npm exec -- electron-builder --win nsis --publish never
 
 ## 署名与许可 · Credits and licenses
 
-项目代码采用 MIT。溟月、粉樱、大肥鱼以及 Live2D 运行库各自遵循上游许可和署名要求。<br>
-Project code is MIT-licensed. The characters and Live2D runtime retain their respective upstream terms and credits. [MIT License](LICENSE) · [第三方资源 · Third-party credits](THIRD_PARTY.md)
+项目代码采用 MIT。溟月、粉樱、大肥鱼以及 Live2D 运行库各自遵循上游许可和署名要求。安装包内置的 Live2D Cubism Core © Live2D Inc.，适用 [Live2D 专有软件许可](https://www.live2d.com/eula/live2d-proprietary-software-license-agreement_en.html)，不属于 MIT；营收或规模较大的发布者可能还需要 [Live2D 出版许可](https://www.live2d.com/en/sdk/license/)。<br>
+Project code is MIT-licensed. The characters and Live2D runtime retain their respective upstream terms and credits. The bundled Live2D Cubism Core is © Live2D Inc. under the [Live2D Proprietary Software License](https://www.live2d.com/eula/live2d-proprietary-software-license-agreement_en.html), not MIT; larger publishers may also need a [Live2D publication licence](https://www.live2d.com/en/sdk/license/). [MIT License](LICENSE) · [第三方资源 · Third-party credits](THIRD_PARTY.md)

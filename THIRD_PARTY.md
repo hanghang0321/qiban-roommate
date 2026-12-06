@@ -10,7 +10,7 @@
 
 - PixiJS 7.4.3，MIT 许可见 `public/vendor/pixi-LICENSE.txt`。
 - pixi-live2d-display 0.4.0 Cubism 4 构建，MIT 许可随 `public/vendor/pixi-live2d-display-LICENSE.txt` 提供。
-- Cubism Core 使用玩家本机的 SDK 文件，适用 Live2D 专有软件许可。早期 N.E.K.O 原型模型和专有运行库不随此安装包分发。 [Cubism SDK](https://www.live2d.com/en/sdk/download/web/)
+- **Live2D Cubism Core for Web** © Live2D Inc.，按 [Live2D 专有软件许可](https://www.live2d.com/eula/live2d-proprietary-software-license-agreement_en.html)作为 “Redistributable Code” 原样随安装版和便携版分发，不适用 MIT。打包时从 Live2D 官方地址下载并校验固定 SHA-256，源码仓库不包含此文件，说明见 `vendor/live2d/NOTICE.md`（安装后位于 `resources/live2d/NOTICE.md`）。营收或规模较大的发布者可能还需要 [Live2D 出版许可](https://www.live2d.com/en/sdk/license/)。早期 N.E.K.O 原型模型不随安装包分发。
 
 ## 桌面与语音服务
 
