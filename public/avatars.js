@@ -107,6 +107,11 @@ export function createAvatarPicker({character,persist,toast}){
       note.append(text,link('获取 Cubism SDK',catalog.sdk));
       if(window.qibanDesktop)note.append(button('选择 Core 文件',()=>install('core')));
       root.append(note);
+    }else if(catalog.coreNotice){
+      const notice=document.createElement('div');notice.className='avatar-core-notice';
+      const text=document.createElement('p');text.textContent='动作与口型由 '+catalog.coreNotice.credit+' 驱动，适用 Live2D 专有软件许可，不属于栖伴的 MIT 许可。';
+      notice.append(text,link('Live2D 许可协议',catalog.coreNotice.license),link('出版许可说明',catalog.coreNotice.publication));
+      root.append(notice);
     }
   }
   function update(value,id='whale',force=false){

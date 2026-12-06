@@ -21,3 +21,5 @@ public/vendor/index.min.js
 *.db
 *.exe
 *.zip
+
+vendor/live2d/*.js

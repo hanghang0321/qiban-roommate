@@ -25,6 +25,11 @@ extraResources:
     filter:
       - setup-dsh.ps1
       - dsh-bridge.mjs
+  - from: vendor/live2d
+    to: live2d
+    filter:
+      - live2dcubismcore.min.js
+      - NOTICE.md
 win:
   icon: build/icon.ico
   target:

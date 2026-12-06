@@ -110,3 +110,22 @@ test('a truncated or oversized download is rejected and leaves nothing behind',a
   assert.ok(!fs.existsSync(path.join(root,'data','live2d','deepseek-chan')));
   assert.deepEqual(fs.readdirSync(path.join(root,'data','live2d')).filter(n=>n.startsWith('download-')),[]);
 });
+
+test('the bundled Cubism Core is used first, user-picked and N.E.K.O copies are fallbacks',async t=>{
+  const root=temp(t);
+  const bundled=path.join(root,'bundled','live2dcubismcore.min.js');
+  const neko=path.join(root,'neko','live2dcubismcore.min.js');
+  for(const file of [bundled,neko]){fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,'var Live2DCubismCore;');}
+  const saved={b:process.env.QIBAN_BUNDLED_CUBISM_CORE,n:process.env.QIBAN_LOCAL_CUBISM_CORE};
+  t.after(()=>{for(const [k,v] of [['QIBAN_BUNDLED_CUBISM_CORE',saved.b],['QIBAN_LOCAL_CUBISM_CORE',saved.n]])if(v===undefined)delete process.env[k];else process.env[k]=v;});
+  process.env.QIBAN_BUNDLED_CUBISM_CORE=bundled;process.env.QIBAN_LOCAL_CUBISM_CORE=neko;
+  const avatars=new Avatars(path.join(root,'data'));
+  assert.equal(await avatars.asset('core.js'),bundled);
+  const snapshot=avatars.snapshot();
+  assert.equal(snapshot.core,true);
+  assert.match(snapshot.coreNotice.credit,/Live2D Inc/);
+  fs.rmSync(bundled);
+  assert.equal(avatars.core(),neko);
+  fs.rmSync(neko);
+  assert.equal(avatars.core(),undefined);
+});

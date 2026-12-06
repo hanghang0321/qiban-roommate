@@ -1,6 +1,6 @@
 {
   "name": "qiban-roommate",
-  "version": "0.7.6",
+  "version": "0.7.7",
   "private": true,
   "type": "module",
   "description": "栖伴 · MOSS Live 虚拟室友与本地 DeepSeek Harness",
@@ -8,6 +8,7 @@
     "start": "node server.mjs",
     "test": "node --test test/*.test.mjs",
     "desktop": "electron .",
+    "predist": "node scripts/fetch-cubism-core.mjs",
     "dist": "electron-builder --win --publish never"
   },
   "dependencies": {

@@ -33,6 +33,10 @@ if(locked)app.whenReady().then(async()=>{
   migrate();
   process.env.QIBAN_DATA_ROOT=dataRoot;process.env.QIBAN_WORKSPACE=process.env.QIBAN_DESKTOP_WORKSPACE||path.join(app.getPath('userData'),'workspace');process.env.QIBAN_PORT='0';
   process.env.QIBAN_DSH_SETUP=path.join(app.isPackaged?path.join(process.resourcesPath,'dsh-integration'):path.join(root,'desktop'),'setup-dsh.ps1');
+  // Cubism Core ships inside the Setup and Portable builds (fetched and
+  // checksum-verified at build time); a N.E.K.O copy or a user-picked file
+  // are only fallbacks.
+  process.env.QIBAN_BUNDLED_CUBISM_CORE=path.join(app.isPackaged?path.join(process.resourcesPath,'live2d'):path.join(root,'vendor','live2d'),'live2dcubismcore.min.js');
   const desktop=app.getPath('desktop');
   const neko=fs.existsSync(desktop)?fs.readdirSync(desktop,{withFileTypes:true}).filter(item=>item.isDirectory()&&item.name.startsWith('N.E.K.O_')):[];
   process.env.QIBAN_LOCAL_CUBISM_CORE=neko.map(item=>path.join(desktop,item.name,'resources','bin','static','libs','live2dcubismcore.min.js')).find(file=>fs.existsSync(file))||'';
